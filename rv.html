@@ -32,6 +32,7 @@ function init(){rv=new kakao.maps.Roadview(document.getElementById('rv'));rvc=ne
 window.addEventListener('message',function(e){var m=e.data;if(!m||!m.__rv)return;
  if(m.t==='open')open(m);else if(m.t==='labels'){labels=m.labels||[];drawLabels()}
  else if(m.t==='relayout'&&rv)rv.relayout();else if(m.t==='ping'&&ready)post({t:'ready'})});
+var last='';setInterval(function(){if(!rv)return;try{var p=rv.getPosition(),v=rv.getViewpoint();if(!p||p.getLat()==null)return;var k=p.getLat().toFixed(6)+','+p.getLng().toFixed(6)+','+Math.round(v.pan);if(k!==last){last=k;if(tgt){rv.setViewpoint({pan:bearing([p.getLat(),p.getLng()],tgt),tilt:0,zoom:0});tgt=null;drawLabels()}sendPos()}}catch(e){}},300);
 window.addEventListener('resize',function(){if(rv)rv.relayout()});
 var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey='+KEY;
 s.onload=function(){try{kakao.maps.load(init)}catch(e){post({t:'err',msg:String(e)})}};
