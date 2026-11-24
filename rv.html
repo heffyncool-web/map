@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로드뷰</title>
+<style>
+html,body{margin:0;height:100%;background:#0f172a;font-family:system-ui,'Malgun Gothic',sans-serif}
+#rv{position:absolute;inset:0}
+#msg{position:absolute;left:0;right:0;top:40%;text-align:center;color:#cbd5e1;font-size:14px;padding:0 20px}
+#inf{position:absolute;left:8px;bottom:8px;z-index:5;background:rgba(15,23,42,.75);color:#fff;font-size:12px;padding:3px 8px;border-radius:5px;display:none}
+.rvl{background:#fff;border:2px solid #d62728;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.rvl small{font-weight:400;color:#475569}
+</style></head><body>
+<div id="rv"></div><div id="msg">지도에서 위치를 누르면 로드뷰가 여기 나옵니다.</div><div id="inf"></div>
+<script>
+/* 로드뷰 도우미: 다른 지도(검증지도 등)가 postMessage로 위치를 보내면 카카오 로드뷰를 보여 주고,
+   현재 위치·바라보는 방향을 다시 보내 줍니다. 자료는 담지 않습니다. */
+var KEY='3d94fc43afc1701eefa2c267165d806b',rv=null,rvc=null,tgt=null,labels=[],ovs=[],ready=false,queue=[];
+function post(o){try{parent.postMessage(Object.assign({__rv:1},o),'*')}catch(e){}}
+function bearing(a,b){var r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return (Math.atan2(y,x)/r+360)%360}
+function sendPos(){if(!rv)return;var p=rv.getPosition(),v=rv.getViewpoint();if(!p)return;post({t:'pos',lat:p.getLat(),lng:p.getLng(),pan:v.pan,id:rv.getPanoId()})}
+function drawLabels(){ovs.forEach(function(o){o.setMap(null)});ovs=[];if(!rv)return;
+ labels.forEach(function(l){var d=document.createElement('div');d.className='rvl';d.style.borderColor=l.c||'#d62728';d.innerHTML=l.h||'';
+  var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(l.lat,l.lng),content:d,xAnchor:.5,yAnchor:.5});o.setMap(rv);ovs.push(o)})}
+function open(m){if(!rv){queue.push(m);return}tgt=m.tgt||null;if(m.labels)labels=m.labels;
+ var pos=new kakao.maps.LatLng(m.lat,m.lng);
+ rvc.getNearestPanoId(pos,m.r||80,function(id){if(id===null){post({t:'none',lat:m.lat,lng:m.lng});return}
+  document.getElementById('msg').style.display='none';rv.setPanoId(id,pos)})}
+function init(){rv=new kakao.maps.Roadview(document.getElementById('rv'));rvc=new kakao.maps.RoadviewClient();
+ kakao.maps.event.addListener(rv,'init',function(){drawLabels()});
+ kakao.maps.event.addListener(rv,'panoid_changed',function(){setTimeout(function(){if(tgt){var p=rv.getPosition();rv.setViewpoint({pan:bearing([p.getLat(),p.getLng()],tgt),tilt:0,zoom:0});tgt=null}drawLabels();sendPos()},80)});
+ kakao.maps.event.addListener(rv,'position_changed',sendPos);kakao.maps.event.addListener(rv,'viewpoint_changed',sendPos);
+ ready=true;post({t:'ready'});var q=queue;queue=[];q.forEach(open)}
+window.addEventListener('message',function(e){var m=e.data;if(!m||!m.__rv)return;
+ if(m.t==='open')open(m);else if(m.t==='labels'){labels=m.labels||[];drawLabels()}
+ else if(m.t==='relayout'&&rv)rv.relayout();else if(m.t==='ping'&&ready)post({t:'ready'})});
+window.addEventListener('resize',function(){if(rv)rv.relayout()});
+var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey='+KEY;
+s.onload=function(){try{kakao.maps.load(init)}catch(e){post({t:'err',msg:String(e)})}};
+s.onerror=function(){document.getElementById('msg').textContent='카카오 로드뷰를 불러오지 못했습니다.';post({t:'err',msg:'sdk'})};
+document.head.appendChild(s);
+</script></body></html>
