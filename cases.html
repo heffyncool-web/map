@@ -75,6 +75,7 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 <button class="band" data-b="50">±50%</button>
 <label class="chk"><input type="checkbox" id="noShare" checked>지분 거래 빼기</label>
 <label class="chk"><input type="checkbox" id="noDirect">직거래 빼기</label>
+<label class="chk"><input type="checkbox" id="oneBulk" checked>일괄 거래는 1건만</label>
 <label class="chk"><input type="checkbox" id="showOut">범위 밖도 보기</label>
 </div>
 <div class="row">
@@ -123,7 +124,7 @@ let band=30, cache={}, rows=[], picked=new Set(), sortKey="score", sortDir=-1, l
 SGG.forEach(([c,n])=>{const o=document.createElement("option");o.value=c;o.textContent=n;$("sgg").append(o)});
 try{const s=JSON.parse(localStorage.getItem("cases_form")||"{}");for(const k in s){if($(k)){if($(k).type==="checkbox")$(k).checked=s[k];else $(k).value=s[k]}}if(s.band)band=s.band}catch(e){}
 document.querySelectorAll(".band").forEach(b=>{b.classList.toggle("on",+b.dataset.b===band);b.onclick=()=>{band=+b.dataset.b;document.querySelectorAll(".band").forEach(x=>x.classList.toggle("on",x===b));if(last)run()}});
-function saveForm(){const s={band};["sgg","umd","type","use","zone","area","basis","target","yrs","noShare","noDirect","showOut"].forEach(k=>{s[k]=$(k).type==="checkbox"?$(k).checked:$(k).value});try{localStorage.setItem("cases_form",JSON.stringify(s))}catch(e){}}
+function saveForm(){const s={band};["sgg","umd","type","use","zone","area","basis","target","yrs","noShare","noDirect","oneBulk","showOut"].forEach(k=>{s[k]=$(k).type==="checkbox"?$(k).checked:$(k).value});try{localStorage.setItem("cases_form",JSON.stringify(s))}catch(e){}}
 $("target").addEventListener("blur",()=>{const v=num($("target").value);if(isFinite(v))$("target").value=v.toLocaleString("ko-KR")});
 
 function fromYm(){const d=new Date();d.setFullYear(d.getFullYear()-(+$("yrs").value));return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")}
@@ -143,7 +144,7 @@ function norm(r){
   return {raw:r,date:y&&m?`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`:"",ym:y*12+m,umd:r.umdNm||"",jibun:r.jibun||"",
     use:r.jimok||r.buildingUse||r.houseType||"",zone:r.landUse||"",type2:r.buildingType||"",amt,land,bld,
     unit:isFinite(amt)&&land>0?amt/land:NaN,bunit:isFinite(amt)&&bld>0?amt/bld:NaN,
-    share:/지분/.test(r.shareDealingType||r.dealingGbn||""),direct:/직거래/.test(r.dealingGbn||""),
+    share:/지분/.test(r.shareDealingType||r.dealingGbn||""),direct:/직거래/.test(r.dealingGbn||""),dealGbn:r.dealingGbn||"",bulk:0,
     cancel:!!(r.cdealType&&String(r.cdealType).trim()),built:r.buildYear||"",floor:r.floor||""};
 }
 function fillLists(all){
@@ -167,7 +168,10 @@ async function run(){
   const nCancel=all.filter(x=>x.cancel).length;
   if($("noShare").checked)base=base.filter(x=>!x.share);
   if($("noDirect").checked)base=base.filter(x=>!x.direct);
-  const cond=base.filter(x=>(!use||x.use===use)&&(!zone||x.zone===zone));
+  const grp={};base.forEach(x=>{const k=x.date+"|"+x.umd+"|"+x.dealGbn;(grp[k]=grp[k]||[]).push(x)});
+  base.forEach(x=>{const g=grp[x.date+"|"+x.umd+"|"+x.dealGbn];x.bulk=g.length>=2&&g.filter(y=>Math.abs(val(y)/val(x)-1)<0.03).length>=2?g.length:0});
+  let cond=base.filter(x=>(!use||x.use===use)&&(!zone||x.zone===zone));
+  if($("oneBulk").checked){const seen=new Set();cond=cond.filter(x=>{if(!x.bulk)return true;const k=x.date+"|"+x.umd+"|"+x.dealGbn;if(seen.has(k))return false;seen.add(k);return true})}
   rows=cond.map(x=>{
     const v=val(x), ratio=isFinite(target)&&target>0?v/target:NaN;
     const inBand=isFinite(ratio)?Math.abs(ratio-1)<=band/100+1e-9:true;
@@ -176,7 +180,7 @@ async function run(){
     const ar=basis==="bunit"?x.bld:x.land;
     const sArea=isFinite(area)&&area>0&&ar>0?Math.min(ar,area)/Math.max(ar,area):0.5;
     const age=nowYm-x.ym, sTime=Math.max(0,1-age/36);
-    const score=0.35*sPrice+0.25*sUmd+0.2*sArea+0.2*sTime-(x.direct?0.05:0);
+    const score=0.35*sPrice+0.25*sUmd+0.2*sArea+0.2*sTime-(x.direct?0.05:0)-(x.bulk?0.05:0);
     return {...x,v,ratio,inBand,score:Math.max(0,score)};
   }).filter(x=>$("showOut").checked||x.inBand);
   picked=new Set();
@@ -212,7 +216,7 @@ function render(){
   const sorted=[...rows].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="string"?String(x).localeCompare(String(y)):((isFinite(x)?x:-1e18)-(isFinite(y)?y:-1e18)))*sortDir});
   $("tbl").tBodies[0].innerHTML=sorted.slice(0,300).map((x,i)=>{
     const id=rows.indexOf(x);
-    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"");
+    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(x.bulk?`<span class="tag w">일괄 ${x.bulk}필지</span>`:"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"");
     const cell={score:`<span class="bar" style="width:${Math.round(x.score*40)}px"></span> ${Math.round(x.score*100)}`,date:esc(x.date),umd:esc(x.umd),jibun:esc(x.jibun),use:esc(x.use+(x.type2?" ("+x.type2+")":"")),zone:esc(x.zone),land:fmt(x.land),bld:fmt(x.bld),amt:fmt(x.amt/10000),unit:fmt(x.unit),bunit:fmt(x.bunit),ratio:isFinite(x.ratio)?(x.ratio*100).toFixed(0)+"%":"-",note:tags};
     return `<tr data-i="${id}" class="${picked.has(id)?"pick":""}">`+C.map(c=>`<td class="${c[2]?"l":""}">${cell[c[0]]}</td>`).join("")+"</tr>";
   }).join("")||`<tr><td class="l" colspan="${C.length}">조건에 맞는 사례가 없습니다.</td></tr>`;
@@ -247,7 +251,7 @@ $("memo").onclick=()=>{
   if(isFinite(L.target)&&med)t.push(`검토 가격은 중앙값의 ${((L.target/med)*100).toFixed(0)}% 수준`);
   t.push("");t.push("선정 사례");
   t.push("No | 계약일 | 소재(법정동·지번 일부) | 지목·용도 | 용도지역 | 면적㎡ | 총액(만원) | 단가(원/㎡) | 비고");
-  sel.forEach((x,i)=>t.push(`${i+1} | ${x.date} | ${x.umd} ${x.jibun} | ${x.use} | ${x.zone} | ${fmt($("basis").value==="bunit"?x.bld:x.land)} | ${fmt(x.amt/10000)} | ${fmt(x.unit)} | ${[x.direct?"직거래":"",x.share?"지분":""].filter(Boolean).join(",")||"-"}`));
+  sel.forEach((x,i)=>t.push(`${i+1} | ${x.date} | ${x.umd} ${x.jibun} | ${x.use} | ${x.zone} | ${fmt($("basis").value==="bunit"?x.bld:x.land)} | ${fmt(x.amt/10000)} | ${fmt(x.unit)} | ${[x.direct?"직거래":"",x.share?"지분":"",x.bulk?"일괄"+x.bulk+"필지":""].filter(Boolean).join(",")||"-"}`));
   t.push("");t.push("※ 공개 실거래(지번 일부 비공개) 기준 1차 선별 결과임. 위치·사정보정 필요 여부·시점수정은 업무 시스템에서 확인 후 확정.");
   $("memoTxt").value=t.join("\n");$("memoCard").style.display="";$("memoCard").scrollIntoView({behavior:"smooth"});
 };
