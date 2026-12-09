@@ -144,7 +144,7 @@ function norm(r){
   return {raw:r,date:y&&m?`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`:"",ym:y*12+m,umd:r.umdNm||"",jibun:r.jibun||"",
     use:r.jimok||r.buildingUse||r.houseType||"",zone:r.landUse||"",type2:r.buildingType||"",amt,land,bld,
     unit:isFinite(amt)&&land>0?amt/land:NaN,bunit:isFinite(amt)&&bld>0?amt/bld:NaN,
-    share:/지분/.test(r.shareDealingType||r.dealingGbn||""),direct:/직거래/.test(r.dealingGbn||""),dealGbn:r.dealingGbn||"",bulk:0,
+    share:/지분/.test(r.shareDealingType||r.dealingGbn||""),direct:/직거래/.test(r.dealingGbn||""),dealGbn:r.dealingGbn||"",bulk:0,buyer:r.buyerGbn||"",seller:r.slerGbn||"",
     cancel:!!(r.cdealType&&String(r.cdealType).trim()),built:r.buildYear||"",floor:r.floor||""};
 }
 function fillLists(all){
@@ -216,7 +216,7 @@ function render(){
   const sorted=[...rows].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="string"?String(x).localeCompare(String(y)):((isFinite(x)?x:-1e18)-(isFinite(y)?y:-1e18)))*sortDir});
   $("tbl").tBodies[0].innerHTML=sorted.slice(0,300).map((x,i)=>{
     const id=rows.indexOf(x);
-    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(x.bulk?`<span class="tag w">일괄 ${x.bulk}필지</span>`:"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"");
+    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(x.bulk?`<span class="tag w">일괄 ${x.bulk}필지</span>`:"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"")+(x.seller||x.buyer?`<span class="tag">${esc((x.seller||"?")+"→"+(x.buyer||"?"))}</span>`:"");
     const cell={score:`<span class="bar" style="width:${Math.round(x.score*40)}px"></span> ${Math.round(x.score*100)}`,date:esc(x.date),umd:esc(x.umd),jibun:esc(x.jibun),use:esc(x.use+(x.type2?" ("+x.type2+")":"")),zone:esc(x.zone),land:fmt(x.land),bld:fmt(x.bld),amt:fmt(x.amt/10000),unit:fmt(x.unit),bunit:fmt(x.bunit),ratio:isFinite(x.ratio)?(x.ratio*100).toFixed(0)+"%":"-",note:tags};
     return `<tr data-i="${id}" class="${picked.has(id)?"pick":""}">`+C.map(c=>`<td class="${c[2]?"l":""}">${cell[c[0]]}</td>`).join("")+"</tr>";
   }).join("")||`<tr><td class="l" colspan="${C.length}">조건에 맞는 사례가 없습니다.</td></tr>`;
@@ -230,9 +230,9 @@ $("tbl").addEventListener("click",e=>{
   tr.classList.toggle("pick",picked.has(i));
 });
 $("csv").onclick=()=>{
-  const H=["유사도","계약일","법정동","지번(일부)","지목·용도","용도지역","토지·대지㎡","연면적㎡","총액(만원)","단가(원/㎡)","연면적단가(원/㎡)","내가격대비%","직거래","지분","건축년도"];
+  const H=["유사도","계약일","법정동","지번(일부)","지목·용도","용도지역","토지·대지㎡","연면적㎡","총액(만원)","단가(원/㎡)","연면적단가(원/㎡)","내가격대비%","직거래","지분","건축년도","매도→매수"];
   const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
-  const lines=[H.map(q).join(",")].concat([...rows].sort((a,b)=>b.score-a.score).map(x=>[Math.round(x.score*100),x.date,x.umd,x.jibun,x.use,x.zone,round(x.land),round(x.bld),round(x.amt/10000),round(x.unit),round(x.bunit),isFinite(x.ratio)?Math.round(x.ratio*100):"",x.direct?"Y":"",x.share?"Y":"",x.built].map(q).join(",")));
+  const lines=[H.map(q).join(",")].concat([...rows].sort((a,b)=>b.score-a.score).map(x=>[Math.round(x.score*100),x.date,x.umd,x.jibun,x.use,x.zone,round(x.land),round(x.bld),round(x.amt/10000),round(x.unit),round(x.bunit),isFinite(x.ratio)?Math.round(x.ratio*100):"",x.direct?"Y":"",x.share?"Y":"",x.built,(x.seller||x.buyer)?(x.seller+"→"+x.buyer):""].map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`사례찾기_${$("sgg").selectedOptions[0].text}_${TYPE_LABEL[$("type").value]}_${new Date().toISOString().slice(0,10)}.csv`.replace(/\s/g,"_");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
