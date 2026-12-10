@@ -110,6 +110,19 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 <div class="note">공개 실거래는 지번 일부가 가려져 있습니다. 평가서에 쓰기 전에 한국부동산원 등 업무 시스템에서 위치·거래 내용을 반드시 확인하세요.</div>
 </section>
 
+<section class="card" id="inCard" style="display:none">
+<div class="row" style="margin:0 0 8px"><b id="inTitle">내부 사례 (평가선례·KAIS)</b><span class="note">비공개 내부사례DB · 같은 시군구</span></div>
+<div class="tw"><table id="inTbl"><thead><tr><th class="l">출처</th><th class="l">시점</th><th class="l">소재지</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>단가(원/㎡)</th><th>공시 배율</th><th>내 가격 대비</th><th class="l">도로·형상</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<details class="card" id="pasteCard">
+<summary><b>사례 붙여넣기 (KAPA 평가선례 · KAIS 실거래)</b></summary>
+<div class="note" style="margin-top:6px">목록에서 행을 복사해 붙여 넣으세요. 여러 줄도 됩니다. KAIS는 제목 줄까지 같이 복사하면 더 정확합니다. 저장은 비공개 내부사례DB로만 가고, 의뢰인 칸은 저장하지 않습니다.</div>
+<textarea id="pSrc" placeholder="여기에 붙여넣기 (Ctrl+V)" style="margin-top:6px"></textarea>
+<div class="row"><button class="pri" id="pParse">정리해 보기</button><button id="pSave" disabled>내부사례DB에 저장</button><span class="msg" id="pMsg"></span></div>
+<div class="tw" style="margin-top:8px"><table id="pTbl"><thead><tr><th class="l">넣기</th><th class="l">원자료</th><th class="l">구분</th><th class="l">소재지</th><th class="l">시점</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>총액(원)</th><th>단가(원/㎡)</th><th>공시 배율</th><th class="l">특이사항</th></tr></thead><tbody></tbody></table></div>
+</details>
+
 <p class="note">자료: 사례통합DB(국토부 실거래, 공공데이터포털 API로 수집). 이 화면은 자료를 읽기만 하고, [이 지역 자료 받기]를 누를 때만 수집기가 시트에 새 거래를 추가합니다.</p>
 </div>
 
@@ -197,6 +210,7 @@ async function run(){
   sortKey="score";sortDir=-1;
   last={basis,target,area,umd,use,zone,nAll:all.length,nBase:cond.length,nCancel};
   render();
+  loadInternal();
   $("msg").textContent=`${TYPE_LABEL[$("type").value]} ${all.length}건 중 조건 맞는 ${cond.length}건, 가격 범위 안 ${rows.filter(x=>x.inBand).length}건`;
 }
 function render(){
@@ -269,6 +283,57 @@ $("memo").onclick=()=>{
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("memoTxt").value);$("copy").textContent="복사됨"}catch(e){$("memoTxt").select();document.execCommand("copy");$("copy").textContent="복사됨"}setTimeout(()=>$("copy").textContent="복사",1500)};
 function dedVis(){const on=$("type").value!=="land";$("dedR").style.display=on?"":"none";$("dedL").style.display=on?"":"none"}
 $("type").addEventListener("change",dedVis);dedVis();
+
+/* ---------- 내부 사례 (비공개) ---------- */
+const clean=s=>String(s==null?"":s).replace(/\s+/g," ").trim();
+const todayStr=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
+function sggName(){const t=$("sgg").selectedOptions[0].text;if(t.startsWith("대구 "))return["대구",t.slice(3)];if(t.startsWith("포항 "))return["경상북도","포항시 "+t.slice(3)];return["경상북도",t]}
+async function loadInternal(){
+  const card=$("inCard");
+  try{const [sido,sgg]=sggName();const j=await gas({action:"internal",sido,sgg});
+    const L=last||{},tgt=L.target,basisTotal=L.basis==="total";
+    const rows=(j.rows||[]).map(r=>({...r,u:num(r["단가(원/㎡)"]),a:num(r["면적(㎡)"]),t:num(r["총액(원)"])}));
+    const tb=$("inTbl").tBodies[0];tb.textContent="";
+    rows.sort((a,b)=>String(b["거래·기준시점"]).localeCompare(String(a["거래·기준시점"]))).forEach(r=>{
+      const v=basisTotal?r.t:r.u, ratio=isFinite(tgt)&&tgt>0&&isFinite(v)?v/tgt:NaN;
+      const tr=document.createElement("tr");
+      [[r["구분"],1],[r["거래·기준시점"],1],[[r["법정동"],r["지번"]].join(" "),1],[[r["지목"],r["이용상황"]].filter(Boolean).join(" · "),1],[r["용도지역"],1],[isFinite(r.a)?String(r.a):"",0],[fmt(r.u),0],[r["공시지가 배율"]?r["공시지가 배율"]+"배":"",0],[isFinite(ratio)?Math.round(ratio*100)+"%":"",0],[[r["도로조건"],r["형상"]].filter(Boolean).join(" · "),1]].forEach(([x,l])=>{const td=document.createElement("td");if(l)td.className="l";td.textContent=x==null?"":x;tr.append(td)});
+      tb.append(tr)});
+    $("inTitle").textContent=`내부 사례 (평가선례·KAIS) ${rows.length}건`;card.style.display=rows.length?"":"none";
+  }catch(e){card.style.display="none"}
+}
+function splitAddr(a){const t=clean(a).split(" ");if(!t[0])return{sido:"",sgg:"",dong:""};let sgg=t[1]||"",i=2;if(/시$/.test(sgg)&&/구$/.test(t[2]||"")){sgg+=" "+t[2];i=3}return{sido:t[0],sgg,dong:t.slice(i).join(" ")}}
+function normDate(s){s=clean(s);const m=s.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:s}
+function parseKAPA(f){const a=splitAddr(f[5]);const jibun=clean(f[7]).replace(/\s+/g,"").replace(/^-|-$/g,"");const unit=num(f[14])||num(f[10]),area=num(f[11]),amt=num(f[16]),gongsi=num(f[19]);
+  let serial="";for(let i=f.length-1;i>20;i--){const v=clean(f[i]);if(/^\d{5,}$/.test(v)){serial=v;break}}
+  const raw=f.slice(1).map(clean).filter((v,i)=>!(i>18&&v.includes("*"))).filter(Boolean).join(" | ");const purpose=clean(f[1])||"평가";const notes=[];
+  if(clean(f[8]))notes.push(`품등 ${clean(f[8])}(항목명 미확인)`);if(isFinite(num(f[17])))notes.push(`사건 평가총액 ${fmt(num(f[17]))}원(의미 미확인)`);
+  return{kind:"KAPA",id:"KAPA-"+(serial||Date.now()),gubun:`평가선례(${purpose})`,src:"KAPA Hub Plus",...a,jibun,date:normDate(f[15]),jimok:clean(f[12]||f[20]),use:clean(f[21]),zone:clean(f[13]),area,amt:isFinite(amt)?amt:(isFinite(unit)&&isFinite(area)?Math.round(unit*area):NaN),unit,road:clean(f[9]),shape:clean(f[22]),slope:clean(f[23]),note:notes.join(", "),gongsi,ratio:isFinite(gongsi)&&gongsi>0&&isFinite(unit)?unit/gongsi:NaN,raw,warn:[]}}
+const KAIS_COLS=["상세물건번호","시군구","소재지","지번","상세물건구분","지목","용도지역","기타주소","거래시점","전체면적","전용면적","물건금액","단가","사용승인일자"];
+function parseKAIS(f,hd){const g=k=>{const i=hd.indexOf(k);return i>=0?clean(f[i]):""};const a=splitAddr(g("시군구")+" "+g("소재지"));const area=num(g("전체면적")),amt=num(g("물건금액"));let unit=num(g("단가"));
+  const kind=g("상세물건구분"),appr=g("사용승인일자"),warn=[],notes=[];if(!isFinite(unit)&&isFinite(amt)&&area>0)unit=amt/area;
+  if(kind&&kind!=="토지"){notes.push(`상세물건구분 ${kind}: 면적은 건물 전체면적(전용 ${g("전용면적")||"-"}). 토지면적·배분 미확인 → 단가는 건물면적 기준 참고값`);warn.push("건물 면적 기준")}
+  if(g("기타주소"))notes.push("기타주소 "+g("기타주소"));
+  return{kind:"KAIS",id:`KAIS-${normDate(g("거래시점"))}-${g("지번")}`,gubun:"거래사례",src:"한국부동산원 KAIS",...a,jibun:g("지번"),date:normDate(g("거래시점")),jimok:g("지목"),use:kind?(kind+(appr?` (사용승인 ${appr})`:"")):"",zone:g("용도지역"),area,amt,unit,road:"",shape:"",slope:"",note:notes.join(" / "),gongsi:NaN,ratio:NaN,raw:f.map(clean).join(" | "),warn}}
+function parsePaste(text){const lines=text.replace(/\r/g,"").split("\n").filter(l=>l.trim());const out=[],bad=[];let hd=null;
+  for(const line of lines){const f=line.split("\t");if(f.some(x=>clean(x)==="상세물건번호")){hd=f.map(clean);continue}
+    if(/^(Unchecked|Checked|true|false)?$/i.test(clean(f[0]))&&f.length>=20&&/^\d{4}-\d{2}-\d{2}$/.test(clean(f[15]))){out.push(parseKAPA(f));continue}
+    if(f.length>=12&&/\d{4}-\d{2}-\d{2}/.test(f.join(" "))){out.push(parseKAIS(f,hd||KAIS_COLS));continue}bad.push(line)}
+  return{out,bad}}
+let pasted=[];
+$("pParse").onclick=()=>{const {out,bad}=parsePaste($("pSrc").value);pasted=out;const tb=$("pTbl").tBodies[0];tb.textContent="";
+  out.forEach(r=>{r.skip=false;const tr=document.createElement("tr");const cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.onchange=()=>{r.skip=!cb.checked};
+    const td0=document.createElement("td");td0.className="l";td0.append(cb);tr.append(td0);
+    [[r.kind+(r.warn.length?" · "+r.warn.join(","):""),1],[r.gubun,1],[[r.sgg,r.dong,r.jibun].filter(Boolean).join(" "),1],[r.date,1],[[r.jimok,r.use].filter(Boolean).join(" · "),1],[r.zone,1],[isFinite(r.area)?String(r.area):"",0],[fmt(r.amt),0],[fmt(r.unit),0],[isFinite(r.ratio)?r.ratio.toFixed(2)+"배":"",0],[r.note,1]].forEach(([x,l])=>{const td=document.createElement("td");if(l)td.className="l";td.textContent=x;tr.append(td)});tb.append(tr)});
+  $("pSave").disabled=!out.length;$("pMsg").textContent=out.length?`${out.length}건 정리됨`+(bad.length?` · 알아보지 못한 줄 ${bad.length}개`:""):"알아본 행이 없습니다. KAPA 선례나 KAIS 실거래 행을 그대로 복사해 주세요."};
+$("pSave").onclick=async()=>{const rows=pasted.filter(r=>!r.skip);if(!rows.length)return;
+  const values=rows.map(r=>[r.id,r.gubun,r.src,r.sido,r.sgg,r.dong,r.jibun,"전체","",r.date,r.jimok,r.use,r.zone,isFinite(r.area)?r.area:"",isFinite(r.amt)?Math.round(r.amt):"",isFinite(r.unit)?Math.round(r.unit):"",r.road,r.shape,r.slope,r.note,"","",todayStr,r.kind==="KAPA"?"의뢰인 칸은 저장하지 않음":"",isFinite(r.gongsi)?r.gongsi:"",isFinite(r.ratio)?Math.round(r.ratio*100)/100:"",r.kind==="KAPA"?"KAPA "+((r.gubun.match(/\((.*)\)/)||[,""])[1]):"KAIS 실거래",r.raw,[r.kind,r.dong,r.jibun,r.date,Math.round(r.amt||0)].join("|")]);
+  $("pSave").disabled=true;$("pMsg").textContent="저장 중…";
+  try{let res=await fetch(GAS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"internalSave",rows:values})}).then(r=>r.json());
+    if(res&&res.auth&&askKey())res=await fetch(GAS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"internalSave",rows:values})}).then(r=>r.json());
+    if(!res||res.ok===false)throw new Error(res&&res.error||"저장 실패");
+    $("pMsg").textContent=`저장 ${res.added}건`+(res.skipped?` · 이미 있어 건너뜀 ${res.skipped}건`:"");if(last)loadInternal();
+  }catch(e){$("pMsg").textContent="저장 실패: "+e.message}finally{$("pSave").disabled=false}};
 $("go").onclick=()=>run();
 ["sgg","type","yrs"].forEach(k=>$(k).addEventListener("change",()=>{$("use").value="";$("zone").value="";saveForm()}));
 $("collect").onclick=async()=>{
