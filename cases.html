@@ -19,6 +19,7 @@ input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-ra
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 button{font:inherit;font-size:13.5px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.tab{font-weight:600}
 button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
 button:disabled{opacity:.5}
 .chk{flex-direction:row;align-items:center;gap:5px;color:var(--ink)}
@@ -39,38 +40,48 @@ tr.pick td{background:var(--acc2)}
 .bar{display:inline-block;height:6px;border-radius:3px;background:var(--acc);vertical-align:middle}
 textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
 .note{font-size:12px;color:var(--sub)}
+.ms{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.ms>b{font-size:12.5px;color:var(--sub);font-weight:600;min-width:64px}
+.ms label.c{flex-direction:row;align-items:center;gap:4px;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:3px 9px;cursor:pointer;user-select:none}
+.ms label.c.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
+.ms label.c input{display:none}
+.ms label.c i{font-style:normal;font-size:11px;color:var(--sub)}
+.ms button.mini{font-size:12px;padding:3px 8px}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>사례 찾기 <a href="./">검증지도 열기 →</a></h1>
+<h1>사례 찾기 <span><a href="opinion.html">의견 작성 →</a> <a href="./">검증지도 열기 →</a></span></h1>
+<div class="row" style="margin:-2px 0 10px">
+<button class="tab on" id="tabFind">사례 찾기</button>
+<button class="tab" id="tabPaste">사례 붙여넣기 (KAPA·KAIS)</button>
+</div>
+<div id="findArea">
 
 <section class="card">
 <div class="grid">
 <label>시군구<select id="sgg"></select></label>
 <label>법정동(읍면동)<input id="umd" placeholder="예: 성서동 (비우면 전체)" list="umdList"><datalist id="umdList"></datalist></label>
-<label>유형<select id="type">
-<option value="land">토지</option>
-<option value="indu">공장·창고</option>
-<option value="nrg">상업·업무용</option>
-<option value="sh">단독·다가구</option>
-</select></label>
-<label>지목·용도<select id="use"><option value="">전체</option></select></label>
-<label>용도지역<select id="zone"><option value="">전체</option></select></label>
-<label>대상 면적(㎡)<input id="area" inputmode="decimal" placeholder="예: 1650 (선택)"></label>
-</div>
-<div class="grid" style="margin-top:8px">
-<label>기준<select id="basis">
-<option value="unit">토지·대지 단가 (원/㎡)</option>
-<option value="lunit">토지 단가 — 건물 공제 (원/㎡, 공장·건물 거래)</option>
-<option value="bunit">건물 연면적 단가 (원/㎡)</option>
+<label>내 가격의 기준<select id="basis">
+<option value="land">토지단가 (원/㎡) — 건물 있는 거래는 건물값 빼고 비교</option>
+<option value="bulk">일괄단가 (총액 ÷ 토지면적, 건물 포함)</option>
+<option value="bunit">건물 단가 (총액 ÷ 연면적·전용면적)</option>
 <option value="total">총액 (만원)</option>
 </select></label>
 <label>내 가격<input id="target" inputmode="decimal" placeholder="예: 1,200,000"></label>
+<label>대상 면적(㎡)<input id="area" inputmode="decimal" placeholder="예: 1650 (선택)"></label>
+<label>그 면적은<select id="areaBasis"><option value="land">토지면적 (대지·필지)</option><option value="bld">건물 연면적 (집합건물은 전용)</option></select></label>
+</div>
+<div class="grid" style="margin-top:8px">
 <label id="dedR">건물 재조달원가(원/㎡)<input id="rc" inputmode="decimal" value="700,000"></label>
 <label id="dedL">내용연수(년)<input id="life" inputmode="decimal" value="40"></label>
+<label id="dedM">최소 잔가율(%)<input id="minRes" inputmode="decimal" value="10"></label>
 <label>기간<select id="yrs"><option value="1">1년 이내</option><option value="2" selected>2년 이내</option><option value="3">3년 이내</option></select></label>
 </div>
+<div class="ms" id="msType" data-name="유형"></div>
+<div class="ms" id="msUse" data-name="지목·용도"></div>
+<div class="ms" id="msZone" data-name="용도지역"></div>
+<div class="ms" id="msRoad" data-name="도로조건"></div>
 <div class="row">
 <span class="note">가격 범위</span>
 <button class="band" data-b="20">±20%</button>
@@ -115,24 +126,45 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 <div class="tw"><table id="inTbl"><thead><tr><th class="l">출처</th><th class="l">시점</th><th class="l">소재지</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>단가(원/㎡)</th><th>공시 배율</th><th>내 가격 대비</th><th class="l">도로·형상</th></tr></thead><tbody></tbody></table></div>
 </section>
 
-<details class="card" id="pasteCard">
-<summary><b>사례 붙여넣기 (KAPA 평가선례 · KAIS 실거래)</b></summary>
+</div>
+<section class="card" id="pasteCard" style="display:none">
+<b>사례 붙여넣기 (KAPA 평가선례 · KAIS 실거래)</b>
 <div class="note" style="margin-top:6px">목록에서 행을 복사해 붙여 넣으세요. 여러 줄도 됩니다. KAIS는 제목 줄까지 같이 복사하면 더 정확합니다. 저장은 비공개 내부사례DB로만 가고, 의뢰인 칸은 저장하지 않습니다.</div>
 <textarea id="pSrc" placeholder="여기에 붙여넣기 (Ctrl+V)" style="margin-top:6px"></textarea>
 <div class="row"><button class="pri" id="pParse">정리해 보기</button><button id="pSave" disabled>내부사례DB에 저장</button><span class="msg" id="pMsg"></span></div>
 <div class="tw" style="margin-top:8px"><table id="pTbl"><thead><tr><th class="l">넣기</th><th class="l">원자료</th><th class="l">구분</th><th class="l">소재지</th><th class="l">시점</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>총액(원)</th><th>단가(원/㎡)</th><th>공시 배율</th><th class="l">특이사항</th></tr></thead><tbody></tbody></table></div>
-</details>
+</section>
 
 <p class="note">자료: 사례통합DB(국토부 실거래, 공공데이터포털 API로 수집). 이 화면은 자료를 읽기만 하고, [이 지역 자료 받기]를 누를 때만 수집기가 시트에 새 거래를 추가합니다.</p>
 </div>
 
 <script>
 const GAS_BASE='https://script.google.com/macros/s/AKfycbwq_eSZkzc2cm4pROvdNHOOooKr7X4Ozc-ideVaKWEmfGqOSJtGbwNZc1d-a6JxlRVy/exec';
-let GAS=(()=>{try{return localStorage.getItem('pr_gas_url')}catch(e){return null}})()||GAS_BASE;
-function askKey(){const k=prompt("사례통합DB 접속 열쇠를 넣어 주세요.\n(사례통합DB 시트 → 설정 탭 E1 칸, 기기마다 한 번만)");if(!k)return false;GAS=GAS_BASE+"?k="+encodeURIComponent(k.trim());try{localStorage.setItem("pr_gas_url",GAS)}catch(e){}return true}
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let GAS=(()=>{const u=LS('pr_gas_url')||"";if(/[?&]k=/.test(u)){const k=decodeURIComponent(u.match(/[?&]k=([^&]+)/)[1]);if(!LS("pr_gas_key"))LS("pr_gas_key",k)}const k=LS("pr_gas_key");return k?GAS_BASE+"?k="+encodeURIComponent(k):GAS_BASE})();
+function askKey(){const k=prompt("사례통합DB 접속 열쇠를 넣어 주세요.\n(사례통합DB 시트 → 설정 탭 E1 칸, 기기마다 한 번만)");if(!k)return false;LS("pr_gas_key",k.trim());GAS=GAS_BASE+"?k="+encodeURIComponent(k.trim());LS("pr_gas_url",GAS);return true}
 const SGG=[["27110","대구 중구"],["27140","대구 동구"],["27170","대구 서구"],["27200","대구 남구"],["27230","대구 북구"],["27260","대구 수성구"],["27290","대구 달서구"],["27710","대구 달성군"],["27720","대구 군위군"],
 ["47111","포항 남구"],["47113","포항 북구"],["47130","경주시"],["47150","김천시"],["47170","안동시"],["47190","구미시"],["47210","영주시"],["47230","영천시"],["47250","상주시"],["47280","문경시"],["47290","경산시"],["47730","의성군"],["47750","청송군"],["47760","영양군"],["47770","영덕군"],["47820","청도군"],["47830","고령군"],["47840","성주군"],["47850","칠곡군"],["47900","예천군"],["47920","봉화군"],["47930","울진군"],["47940","울릉군"]];
-const TYPE_LABEL={land:"토지",indu:"공장·창고",nrg:"상업·업무용",sh:"단독·다가구"};
+const TYPE_LABEL={land:"토지",indu:"공장·창고",nrg:"상업·업무용",sh:"단독·다가구",apt:"아파트",rh:"연립·다세대",offi:"오피스텔"};
+const SET_TYPES=new Set(["apt","rh","offi"]);
+const STD_JIMOK=["전","답","과수원","목장용지","임야","대","공장용지","학교용지","주차장","주유소용지","창고용지","도로","철도용지","제방","하천","구거","유지","양어장","수도용지","공원","체육용지","유원지","종교용지","사적지","묘지","잡종지"];
+const STD_ZONE=["제1종전용주거","제2종전용주거","제1종일반주거","제2종일반주거","제3종일반주거","준주거","중심상업","일반상업","근린상업","유통상업","전용공업","일반공업","준공업","보전녹지","생산녹지","자연녹지","보전관리","생산관리","계획관리","농림","자연환경보전"];
+const STD_ROAD=["광대한면","광대소각","광대세각","중로한면","중로각지","소로한면","소로각지","세로(가)","세각(가)","세로(불)","세각(불)","맹지"];
+const nz=s=>String(s==null?"":s).replace(/\s|지역$/g,"").replace(/지역$/,"");
+/* 여러 개 고르는 체크 칩: 아무것도 안 고르면 전체 */
+const MS={};
+function msInit(id,list,sel,opt){MS[id]={list:[...list],sel:new Set(sel||[]),cnt:{},opt:opt||{}};msDraw(id)}
+function msDraw(id){const m=MS[id],el=$(id),seen=new Set(),items=[];
+  m.list.forEach(v=>{if(!seen.has(v)){seen.add(v);items.push(v)}});Object.keys(m.cnt).forEach(v=>{if(!seen.has(v)){seen.add(v);items.push(v)}});
+  m.sel.forEach(v=>{if(!seen.has(v)){seen.add(v);items.push(v)}});
+  const show=items.filter(v=>m.opt.all||m.sel.has(v)||m.cnt[v]||!Object.keys(m.cnt).length);
+  el.innerHTML=`<b>${esc(el.dataset.name)}</b>`+show.map(v=>{const lab=m.opt.label?m.opt.label(v):v;const c=m.cnt[v];return `<label class="c${m.sel.has(v)?" on":""}"><input type="checkbox" value="${esc(v)}"${m.sel.has(v)?" checked":""}>${esc(lab)}${c?` <i>${c}</i>`:""}</label>`}).join("")+
+   (m.opt.req?"":`<button class="mini" data-act="all">${m.sel.size?"모두 풀기":"전체"}</button>`)+(!m.opt.all&&items.length>show.length?`<button class="mini" data-act="more">더 보기 +${items.length-show.length}</button>`:"")}
+document.addEventListener("change",e=>{const c=e.target.closest(".ms label.c input");if(!c)return;const id=c.closest(".ms").id,m=MS[id];
+  if(c.checked)m.sel.add(c.value);else m.sel.delete(c.value);if(m.opt.req&&!m.sel.size)m.sel.add(c.value);msDraw(id);saveForm();if(m.opt.onchange)m.opt.onchange();else if(last)run()});
+document.addEventListener("click",e=>{const b=e.target.closest(".ms button.mini");if(!b)return;const id=b.closest(".ms").id,m=MS[id];
+  if(b.dataset.act==="all"){m.sel.clear();msDraw(id);saveForm();if(last)run()}else{m.opt.all=true;msDraw(id)}});
+const msHas=(id,v,norm)=>{const m=MS[id];if(!m.sel.size)return true;const f=norm||(x=>x);const t=f(v);return [...m.sel].some(s=>f(s)===t)};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=s=>{const v=parseFloat(String(s==null?"":s).replace(/[^0-9.\-]/g,""));return isFinite(v)?v:NaN};
@@ -140,37 +172,48 @@ const fmt=n=>isFinite(n)?Math.round(n).toLocaleString("ko-KR"):"-";
 let band=30, cache={}, rows=[], picked=new Set(), sortKey="score", sortDir=-1, last=null;
 
 SGG.forEach(([c,n])=>{const o=document.createElement("option");o.value=c;o.textContent=n;$("sgg").append(o)});
-try{const s=JSON.parse(localStorage.getItem("cases_form")||"{}");for(const k in s){if($(k)){if($(k).type==="checkbox")$(k).checked=s[k];else $(k).value=s[k]}}if(s.band)band=s.band}catch(e){}
+let FORM={};try{FORM=JSON.parse(localStorage.getItem("cases_form")||"{}");for(const k in FORM){if($(k)&&!/^ms/.test(k)){if($(k).type==="checkbox")$(k).checked=FORM[k];else $(k).value=FORM[k]}}if(FORM.band)band=FORM.band}catch(e){}
+if(FORM.basis==="unit"||FORM.basis==="lunit")$("basis").value="land";
+msInit("msType",Object.keys(TYPE_LABEL),FORM.msType||(FORM.type?[FORM.type]:["land"]),{all:true,req:true,label:v=>TYPE_LABEL[v],onchange:()=>{dedVis();cache.lists=null;if(last)run()}});
+msInit("msUse",STD_JIMOK,FORM.msUse||(FORM.use?[FORM.use]:[]));
+msInit("msZone",STD_ZONE,FORM.msZone||(FORM.zone?[FORM.zone]:[]));
+msInit("msRoad",STD_ROAD,FORM.msRoad||[]);
 document.querySelectorAll(".band").forEach(b=>{b.classList.toggle("on",+b.dataset.b===band);b.onclick=()=>{band=+b.dataset.b;document.querySelectorAll(".band").forEach(x=>x.classList.toggle("on",x===b));if(last)run()}});
-function saveForm(){const s={band};["sgg","umd","type","use","zone","area","basis","target","rc","life","yrs","noShare","noDirect","oneBulk","showOut"].forEach(k=>{s[k]=$(k).type==="checkbox"?$(k).checked:$(k).value});try{localStorage.setItem("cases_form",JSON.stringify(s))}catch(e){}}
+function saveForm(){const s={band};["sgg","umd","area","areaBasis","basis","target","rc","life","minRes","yrs","noShare","noDirect","oneBulk","showOut"].forEach(k=>{s[k]=$(k).type==="checkbox"?$(k).checked:$(k).value});["msType","msUse","msZone","msRoad"].forEach(k=>{if(MS[k])s[k]=[...MS[k].sel]});try{localStorage.setItem("cases_form",JSON.stringify(s))}catch(e){}}
 $("target").addEventListener("blur",()=>{const v=num($("target").value);if(isFinite(v))$("target").value=v.toLocaleString("ko-KR")});
 
 function fromYm(){const d=new Date();d.setFullYear(d.getFullYear()-(+$("yrs").value));return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")}
 async function gas(params,retry){const u=GAS+(GAS.includes("?")?"&":"?")+new URLSearchParams(params).toString();const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("웹앱 응답 "+r.status);const j=await r.json();
   if(j&&j.auth){if(!retry&&askKey())return gas(params,true);throw new Error("접속 열쇠가 필요합니다 (설정 탭 E1)")}
   if(j&&j.ok===false)throw new Error(j.error||"웹앱 오류");return j}
-async function load(force){
-  const key=$("sgg").value+"|"+$("type").value+"|"+fromYm();
+const types=()=>[...MS.msType.sel];
+async function loadType(t,force){
+  const key=$("sgg").value+"|"+t+"|"+fromYm();
   if(!force&&cache[key])return cache[key];
-  $("msg").textContent="사례통합DB에서 불러오는 중…";
-  const j=await gas({action:"trades",sgg:$("sgg").value,from:fromYm(),type:$("type").value});
-  cache[key]=(j.rows||[]).map(norm);return cache[key];
+  $("msg").textContent=`사례통합DB에서 ${TYPE_LABEL[t]} 불러오는 중…`;
+  const j=await gas({action:"trades",sgg:$("sgg").value,from:fromYm(),type:t});
+  cache[key]=(j.rows||[]).map(r=>norm(r,t));return cache[key];
 }
-function norm(r){
+async function load(){let out=[];for(const t of types())out=out.concat(await loadType(t));return out}
+function norm(r,t){
   const amt=num(r.dealAmount)*10000;
-  const land=num(r.dealArea||r.plottageAr);
-  const bld=num(r.buildingAr||r.totalFloorAr);
+  const land=num(r.dealArea||r.plottageAr||r.landAr);
+  const bld=num(r.buildingAr||r.totalFloorAr||r.excluUseAr);
   const y=+r.dealYear,m=+r.dealMonth,d=+r.dealDay||1;
   return {raw:r,date:y&&m?`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`:"",ym:y*12+m,umd:r.umdNm||"",jibun:r.jibun||"",
-    use:r.jimok||r.buildingUse||r.houseType||"",zone:r.landUse||"",type2:r.buildingType||"",amt,land,bld,
+    t,use:r.jimok||r.buildingUse||r.houseType||(t==="apt"?"아파트":t==="rh"?"연립·다세대":t==="offi"?"오피스텔":""),zone:r.landUse||"",road:r.roadCond||"",type2:r.buildingType||r.aptNm||r.mhouseNm||r.offiNm||"",amt,land,bld,
     unit:isFinite(amt)&&land>0?amt/land:NaN,bunit:isFinite(amt)&&bld>0?amt/bld:NaN,by:+r.buildYear||0,
     share:/지분/.test(r.shareDealingType||r.dealingGbn||""),direct:/직거래/.test(r.dealingGbn||""),dealGbn:r.dealingGbn||"",bulk:0,buyer:r.buyerGbn||"",seller:r.slerGbn||"",
     cancel:!!(r.cdealType&&String(r.cdealType).trim()),built:r.buildYear||"",floor:r.floor||""};
 }
 function fillLists(all){
-  const uses=[...new Set(all.map(x=>x.use).filter(Boolean))].sort(),zones=[...new Set(all.map(x=>x.zone).filter(Boolean))].sort(),umds=[...new Set(all.map(x=>x.umd).filter(Boolean))].sort();
-  const keep=(sel,list)=>{const v=$(sel).value;$(sel).innerHTML='<option value="">전체</option>'+list.map(x=>`<option>${esc(x)}</option>`).join("");if(list.includes(v))$(sel).value=v};
-  keep("use",uses);keep("zone",zones);$("umdList").innerHTML=umds.map(x=>`<option value="${esc(x)}">`).join("");
+  const cnt=(f,normf)=>{const c={};all.forEach(x=>{const v=f(x);if(v)c[v]=(c[v]||0)+1});return c};
+  MS.msUse.cnt=cnt(x=>x.use);
+  const zc={};all.forEach(x=>{if(!x.zone)return;const hit=STD_ZONE.find(z=>nz(z)===nz(x.zone));const k=hit||x.zone;zc[k]=(zc[k]||0)+1});MS.msZone.cnt=zc;
+  MS.msRoad.cnt=cnt(x=>x.road);
+  ["msUse","msZone","msRoad"].forEach(msDraw);
+  $("msRoad").style.display=Object.keys(MS.msRoad.cnt).length||MS.msRoad.sel.size?"":"none";
+  const umds=[...new Set(all.map(x=>x.umd).filter(Boolean))].sort();$("umdList").innerHTML=umds.map(x=>`<option value="${esc(x)}">`).join("");
 }
 function median(a){if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2}
 function quant(a,q){if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y);const p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i)}
@@ -181,18 +224,21 @@ async function run(){
   try{all=await load()}catch(e){$("msg").textContent="불러오기 실패: "+e.message;return}
   fillLists(all);
   const basis=$("basis").value, target=num($("target").value)*(basis==="total"?10000:1), area=num($("area").value);
-  const umd=$("umd").value.trim(), use=$("use").value, zone=$("zone").value;
+  const umd=$("umd").value.trim(), areaB=$("areaBasis").value;
+  const use=[...MS.msUse.sel].join("·"), zone=[...MS.msZone.sel].join("·"), road=[...MS.msRoad.sel].join("·");
   const nowYm=new Date().getFullYear()*12+new Date().getMonth()+1;
-  const RC=num($("rc").value)||700000, LIFE=num($("life").value)||40, NOWY=new Date().getFullYear();
-  all.forEach(x=>{if(x.bld>0&&x.land>0){const age=x.by?NOWY-x.by:LIFE/2;const bv=RC*Math.max(0,LIFE-age)/LIFE*x.bld;x.bval=bv;x.lunit=(x.amt-bv)/x.land}else{x.bval=0;x.lunit=x.unit}});
-  const val=x=>basis==="unit"?x.unit:basis==="lunit"?x.lunit:basis==="bunit"?x.bunit:x.amt;
+  const RC=num($("rc").value)||700000, LIFE=num($("life").value)||40, MINR=(isFinite(num($("minRes").value))?num($("minRes").value):10)/100, NOWY=new Date().getFullYear();
+  all.forEach(x=>{x.ded=false;x.bval=0;x.lunit=x.unit;
+    if(SET_TYPES.has(x.t)){x.lunit=NaN;return}  // 집합건물: 대지권만 따로 떼기 어려워 토지단가 비교에서 뺌
+    if(x.bld>0&&x.land>0){const age=x.by?NOWY-x.by:LIFE/2;const rate=Math.max(MINR,(LIFE-age)/LIFE);const bv=RC*rate*x.bld;x.bval=bv;x.lunit=(x.amt-bv)/x.land;x.ded=true;x.resRate=rate}});
+  const val=x=>basis==="land"?x.lunit:basis==="bulk"?x.unit:basis==="bunit"?x.bunit:x.amt;
   let base=all.filter(x=>!x.cancel&&isFinite(val(x))&&val(x)>0);
   const nCancel=all.filter(x=>x.cancel).length;
   if($("noShare").checked)base=base.filter(x=>!x.share);
   if($("noDirect").checked)base=base.filter(x=>!x.direct);
   const grp={};base.forEach(x=>{const k=x.date+"|"+x.umd+"|"+x.dealGbn;(grp[k]=grp[k]||[]).push(x)});
   base.forEach(x=>{const g=grp[x.date+"|"+x.umd+"|"+x.dealGbn];x.bulk=g.length>=2&&g.filter(y=>Math.abs(val(y)/val(x)-1)<0.03).length>=2?g.length:0});
-  let cond=base.filter(x=>(!use||x.use===use)&&(!zone||x.zone===zone));
+  let cond=base.filter(x=>msHas("msUse",x.use)&&msHas("msZone",x.zone,nz)&&(!MS.msRoad.sel.size||msHas("msRoad",x.road)));
   if($("oneBulk").checked){const seen=new Set();cond=cond.filter(x=>{if(!x.bulk)return true;const k=x.date+"|"+x.umd+"|"+x.dealGbn;if(seen.has(k))return false;seen.add(k);return true})}
   rows=cond.map(x=>{
     const v=val(x), ratio=isFinite(target)&&target>0?v/target:NaN;
@@ -200,7 +246,7 @@ async function run(){
     const sPrice=isFinite(ratio)?Math.max(0,1-Math.abs(ratio-1)/(band/100)):0.5;
     const w0=s=>String(s||"").split(/\s+/)[0];
     const sUmd=umd?(x.umd===umd||x.umd.endsWith(" "+umd)?1:(w0(x.umd)===w0(umd)?0.6:0)):0.5;
-    const ar=basis==="bunit"?x.bld:x.land;
+    const ar=areaB==="bld"?x.bld:x.land;
     const sArea=isFinite(area)&&area>0&&ar>0?Math.min(ar,area)/Math.max(ar,area):0.5;
     const age=nowYm-x.ym, sTime=Math.max(0,1-age/36);
     const score=0.30*sPrice+0.30*sUmd+0.25*sArea+0.15*sTime-(x.direct?0.05:0)-(x.bulk?0.05:0);
@@ -208,13 +254,13 @@ async function run(){
   }).filter(x=>$("showOut").checked||x.inBand);
   picked=new Set();
   sortKey="score";sortDir=-1;
-  last={basis,target,area,umd,use,zone,nAll:all.length,nBase:cond.length,nCancel};
+  last={basis,target,area,areaB,umd,use,zone,road,nAll:all.length,nBase:cond.length,nCancel,nSet:all.filter(x=>SET_TYPES.has(x.t)).length,nDed:cond.filter(x=>x.ded).length};
   render();
   loadInternal();
-  $("msg").textContent=`${TYPE_LABEL[$("type").value]} ${all.length}건 중 조건 맞는 ${cond.length}건, 가격 범위 안 ${rows.filter(x=>x.inBand).length}건`;
+  $("msg").textContent=`${types().map(t=>TYPE_LABEL[t]).join("·")} ${all.length}건 중 조건 맞는 ${cond.length}건, 가격 범위 안 ${rows.filter(x=>x.inBand).length}건`;
 }
 function render(){
-  const L=last, unitLbl=L.basis==="total"?"총액":L.basis==="bunit"?"연면적 단가":L.basis==="lunit"?"토지환산 단가":"단가";
+  const L=last, unitLbl=L.basis==="total"?"총액":L.basis==="bunit"?"건물 단가":L.basis==="bulk"?"일괄단가":"토지단가";
   const vs=rows.filter(x=>x.inBand).map(x=>x.v);
   const med=median(vs), q1=quant(vs,.25), q3=quant(vs,.75);
   const tgt=L.target;
@@ -231,35 +277,38 @@ function render(){
   if(L.nAll===0)w.push("이 시군구·유형 자료가 아직 사례통합DB에 없습니다. [이 지역 자료 받기]를 눌러 주세요.");
   else if(vs.length<3)w.push("범위 안 사례가 3건 미만입니다. 범위를 넓히거나(±50%), 지목·용도지역 조건을 풀거나, 기간을 3년으로 늘려 보세요.");
   if(L.nCancel)w.push(`해제된 거래 ${L.nCancel}건은 뺐습니다.`);
+  if(L.basis==="land"&&L.nDed)w.push(`건물이 있는 거래 ${L.nDed}건은 일괄 거래금액에서 건물값(재조달원가 × 잔가율 × 연면적)을 빼서 토지단가로 바꿔 비교했습니다. 표의 '일괄단가'와 '토지단가'를 함께 보세요.`);
+  if(L.basis==="land"&&L.nSet)w.push(`아파트·연립·오피스텔 ${L.nSet}건은 대지권만 떼어 내기 어려워 토지단가 비교에서 뺐습니다. '건물 단가'로 바꾸면 전용면적 단가로 봅니다.`);
   $("warns").innerHTML=w.map(x=>`<div class="warn">${esc(x)}</div>`).join("");
   $("sumCard").style.display="";
-  const cols=[["score","유사도"],["date","계약일",1],["umd","법정동",1],["jibun","지번",1],["use","지목·용도",1],["zone","용도지역",1],["land","토지·대지㎡"],["bld","연면적㎡"],["amt","총액(만원)"],["unit","단가(원/㎡)"],["lunit","토지환산단가"],["bunit","연면적단가"],["ratio","내 가격 대비"],["note","비고",1]];
-  const showB=$("type").value!=="land";
-  const C=cols.filter(c=>showB||!["bld","bunit","lunit"].includes(c[0]));
+  const cols=[["score","유사도"],["date","계약일",1],["t","유형",1],["umd","법정동",1],["jibun","지번",1],["use","지목·용도",1],["zone","용도지역",1],["road","도로",1],["land","토지·대지㎡"],["bld","연면적㎡"],["amt","총액(만원)"],["unit","일괄단가(원/㎡)"],["lunit","토지단가(건물 공제)"],["bunit","건물단가"],["ratio","내 가격 대비"],["note","비고",1]];
+  const showB=types().some(t=>t!=="land");
+  const C=cols.filter(c=>(showB||!["bld","bunit","lunit","t"].includes(c[0]))&&(c[0]!=="road"||rows.some(x=>x.road)));
   $("tbl").tHead.innerHTML="<tr>"+C.map(c=>`<th class="${c[2]?"l":""}" data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir<0?" ▼":" ▲"):""}</th>`).join("")+"</tr>";
   const sorted=[...rows].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="string"?String(x).localeCompare(String(y)):((isFinite(x)?x:-1e18)-(isFinite(y)?y:-1e18)))*sortDir});
   $("tbl").tBodies[0].innerHTML=sorted.slice(0,300).map((x,i)=>{
     const id=rows.indexOf(x);
-    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(x.bulk?`<span class="tag w">일괄 ${x.bulk}필지</span>`:"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"")+(x.seller||x.buyer?`<span class="tag">${esc((x.seller||"?")+"→"+(x.buyer||"?"))}</span>`:"");
-    const cell={score:`<span class="bar" style="width:${Math.round(x.score*40)}px"></span> ${Math.round(x.score*100)}`,date:esc(x.date),umd:esc(x.umd),jibun:esc(x.jibun),use:esc(x.use+(x.type2?" ("+x.type2+")":"")),zone:esc(x.zone),land:fmt(x.land),bld:fmt(x.bld),amt:fmt(x.amt/10000),unit:fmt(x.unit),lunit:fmt(x.lunit),bunit:fmt(x.bunit),ratio:isFinite(x.ratio)?(x.ratio*100).toFixed(0)+"%":"-",note:tags};
+    const tags=(x.direct?'<span class="tag w">직거래</span>':"")+(x.share?'<span class="tag w">지분</span>':"")+(x.bulk?`<span class="tag w">일괄 ${x.bulk}필지</span>`:"")+(!x.inBand?'<span class="tag">범위 밖</span>':"")+(x.built?`<span class="tag">${esc(x.built)}년</span>`:"")+(x.ded?`<span class="tag" title="건물값 ${fmt(x.bval/10000)}만원 공제 (잔가율 ${Math.round(x.resRate*100)}%)">건물 공제</span>`:"")+(x.seller||x.buyer?`<span class="tag">${esc((x.seller||"?")+"→"+(x.buyer||"?"))}</span>`:"");
+    const cell={score:`<span class="bar" style="width:${Math.round(x.score*40)}px"></span> ${Math.round(x.score*100)}`,date:esc(x.date),t:esc(TYPE_LABEL[x.t]||""),road:esc(x.road),umd:esc(x.umd),jibun:esc(x.jibun),use:esc(x.use+(x.type2?" ("+x.type2+")":"")),zone:esc(x.zone),land:fmt(x.land),bld:fmt(x.bld),amt:fmt(x.amt/10000),unit:fmt(x.unit),lunit:fmt(x.lunit),bunit:fmt(x.bunit),ratio:isFinite(x.ratio)?(x.ratio*100).toFixed(0)+"%":"-",note:tags};
     return `<tr data-i="${id}" class="${picked.has(id)?"pick":""}">`+C.map(c=>`<td class="${c[2]?"l":""}">${cell[c[0]]}</td>`).join("")+"</tr>";
   }).join("")||`<tr><td class="l" colspan="${C.length}">조건에 맞는 사례가 없습니다.</td></tr>`;
   $("resTitle").textContent=`사례 ${rows.length}건`;
   $("resCard").style.display="";
 }
 $("tbl").addEventListener("click",e=>{
-  const th=e.target.closest("th");if(th){const k=th.dataset.k;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=["date","umd","jibun","use","zone","note"].includes(k)?1:-1}render();return}
+  const th=e.target.closest("th");if(th){const k=th.dataset.k;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=["date","t","road","umd","jibun","use","zone","note"].includes(k)?1:-1}render();return}
   const tr=e.target.closest("tr[data-i]");if(!tr)return;const i=+tr.dataset.i;
   if(picked.has(i))picked.delete(i);else{if(picked.size>=5){alert("최대 5개까지 고를 수 있습니다");return}picked.add(i)}
   tr.classList.toggle("pick",picked.has(i));
 });
 $("csv").onclick=()=>{
-  const H=["유사도","계약일","법정동","지번(일부)","지목·용도","용도지역","토지·대지㎡","연면적㎡","총액(만원)","단가(원/㎡)","토지환산단가(원/㎡)","연면적단가(원/㎡)","내가격대비%","직거래","지분","건축년도","매도→매수"];
+  const H=["유사도","계약일","유형","법정동","지번(일부)","지목·용도","용도지역","도로조건","토지·대지㎡","연면적㎡","총액(만원)","일괄단가(원/㎡)","토지단가-건물공제(원/㎡)","건물단가(원/㎡)","내가격대비%","직거래","지분","건축년도","매도→매수"];
   const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
-  const lines=[H.map(q).join(",")].concat([...rows].sort((a,b)=>b.score-a.score).map(x=>[Math.round(x.score*100),x.date,x.umd,x.jibun,x.use,x.zone,round(x.land),round(x.bld),round(x.amt/10000),round(x.unit),round(x.lunit),round(x.bunit),isFinite(x.ratio)?Math.round(x.ratio*100):"",x.direct?"Y":"",x.share?"Y":"",x.built,(x.seller||x.buyer)?(x.seller+"→"+x.buyer):""].map(q).join(",")));
+  const lines=[H.map(q).join(",")].concat([...rows].sort((a,b)=>b.score-a.score).map(x=>[Math.round(x.score*100),x.date,TYPE_LABEL[x.t]||"",x.umd,x.jibun,x.use,x.zone,x.road,round(x.land),round(x.bld),round(x.amt/10000),round(x.unit),round(x.lunit),round(x.bunit),isFinite(x.ratio)?Math.round(x.ratio*100):"",x.direct?"Y":"",x.share?"Y":"",x.built,(x.seller||x.buyer)?(x.seller+"→"+x.buyer):""].map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`사례찾기_${$("sgg").selectedOptions[0].text}_${TYPE_LABEL[$("type").value]}_${new Date().toISOString().slice(0,10)}.csv`.replace(/\s/g,"_");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`사례찾기_${$("sgg").selectedOptions[0].text}_${types().map(t=>TYPE_LABEL[t]).join("·")}_${new Date().toISOString().slice(0,10)}.csv`.replace(/\s/g,"_");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+function unitLbl0(L){return L.basis==="total"?"총액(만원)":L.basis==="bunit"?"건물단가(원/㎡)":L.basis==="bulk"?"일괄단가(원/㎡)":"토지단가(원/㎡)"}
 function round(n){return isFinite(n)?Math.round(n):""}
 $("memo").onclick=()=>{
   const L=last;if(!L)return;
@@ -268,21 +317,21 @@ $("memo").onclick=()=>{
   const u=L.basis==="total"?"만원":"원/㎡",div=L.basis==="total"?10000:1;
   const vs=rows.filter(x=>x.inBand).map(x=>x.v),med=median(vs);
   const t=[];
-  t.push(`[탁감 메모] ${new Date().toISOString().slice(0,10)} · ${$("sgg").selectedOptions[0].text} ${L.umd||""} · ${TYPE_LABEL[$("type").value]}`);
-  t.push(`조건: ${L.use||"지목 전체"} / ${L.zone||"용도지역 전체"}${isFinite(L.area)?` / 대상 면적 ${fmt(L.area)}㎡`:""} / 최근 ${$("yrs").value}년 / 가격 ±${band}%`);
+  t.push(`[탁감 메모] ${new Date().toISOString().slice(0,10)} · ${$("sgg").selectedOptions[0].text} ${L.umd||""} · ${types().map(t=>TYPE_LABEL[t]).join("·")}`);
+  t.push(`조건: ${L.use||"지목 전체"} / ${L.zone||"용도지역 전체"}${L.road?" / 도로 "+L.road:""}${isFinite(L.area)?` / 대상 ${L.areaB==="bld"?"연면적":"토지면적"} ${fmt(L.area)}㎡`:""} / 최근 ${$("yrs").value}년 / 가격 ±${band}%`);
   if(isFinite(L.target))t.push(`검토 가격: ${fmt(L.target/div)} ${u}`);
-  if(L.basis==="lunit")t.push(`토지환산 단가 = (거래총액 − 건물가치) ÷ 대지면적, 건물가치 = 재조달원가 ${$("rc").value}원/㎡ × 잔존연수/내용연수 ${$("life").value}년 × 연면적 (정액법, 잔가 0)`);
+  if(L.basis==="land"&&L.nDed)t.push(`토지단가(건물 공제) = (거래총액 − 건물가치) ÷ 토지면적, 건물가치 = 재조달원가 ${$("rc").value}원/㎡ × max(잔존연수/내용연수 ${$("life").value}년, 최소 잔가율 ${$("minRes").value}%) × 연면적`);
   t.push(`범위 안 사례 ${vs.length}건, 중앙값 ${fmt(med/div)} ${u}, 중간 50% ${fmt(quant(vs,.25)/div)} ~ ${fmt(quant(vs,.75)/div)}`);
   if(isFinite(L.target)&&med)t.push(`검토 가격은 중앙값의 ${((L.target/med)*100).toFixed(0)}% 수준`);
   t.push("");t.push("선정 사례");
-  t.push("No | 계약일 | 소재(법정동·지번 일부) | 지목·용도 | 용도지역 | 면적㎡ | 총액(만원) | 단가(원/㎡) | 비고");
-  sel.forEach((x,i)=>t.push(`${i+1} | ${x.date} | ${x.umd} ${x.jibun} | ${x.use} | ${x.zone} | ${fmt($("basis").value==="bunit"?x.bld:x.land)} | ${fmt(x.amt/10000)} | ${fmt(L.basis==="lunit"?x.lunit:x.unit)} | ${[x.direct?"직거래":"",x.share?"지분":"",x.bulk?"일괄"+x.bulk+"필지":""].filter(Boolean).join(",")||"-"}`));
+  t.push(`No | 계약일 | 소재(법정동·지번 일부) | 지목·용도 | 용도지역 | 면적㎡ | 총액(만원) | ${unitLbl0(L)} | 비고`);
+  sel.forEach((x,i)=>t.push(`${i+1} | ${x.date} | ${x.umd} ${x.jibun} | ${x.use} | ${x.zone} | ${fmt(L.areaB==="bld"?x.bld:x.land)} | ${fmt(x.amt/10000)} | ${fmt(x.v)}${x.ded?" (일괄 "+fmt(x.unit)+")":""} | ${[x.direct?"직거래":"",x.share?"지분":"",x.bulk?"일괄"+x.bulk+"필지":""].filter(Boolean).join(",")||"-"}`));
   t.push("");t.push("※ 공개 실거래(지번 일부 비공개) 기준 1차 선별 결과임. 위치·사정보정 필요 여부·시점수정은 업무 시스템에서 확인 후 확정.");
   $("memoTxt").value=t.join("\n");$("memoCard").style.display="";$("memoCard").scrollIntoView({behavior:"smooth"});
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("memoTxt").value);$("copy").textContent="복사됨"}catch(e){$("memoTxt").select();document.execCommand("copy");$("copy").textContent="복사됨"}setTimeout(()=>$("copy").textContent="복사",1500)};
-function dedVis(){const on=$("type").value!=="land";$("dedR").style.display=on?"":"none";$("dedL").style.display=on?"":"none"}
-$("type").addEventListener("change",dedVis);dedVis();
+function dedVis(){const on=types().some(t=>t!=="land"&&!SET_TYPES.has(t));["dedR","dedL","dedM"].forEach(k=>$(k).style.display=on?"":"none")}
+dedVis();
 
 /* ---------- 내부 사례 (비공개) ---------- */
 const clean=s=>String(s==null?"":s).replace(/\s+/g," ").trim();
@@ -334,18 +383,21 @@ $("pSave").onclick=async()=>{const rows=pasted.filter(r=>!r.skip);if(!rows.lengt
     if(!res||res.ok===false)throw new Error(res&&res.error||"저장 실패");
     $("pMsg").textContent=`저장 ${res.added}건`+(res.skipped?` · 이미 있어 건너뜀 ${res.skipped}건`:"");if(last)loadInternal();
   }catch(e){$("pMsg").textContent="저장 실패: "+e.message}finally{$("pSave").disabled=false}};
+function showTab(t){const paste=t==="paste";$("findArea").style.display=paste?"none":"";$("pasteCard").style.display=paste?"":"none";$("tabFind").classList.toggle("on",!paste);$("tabPaste").classList.toggle("on",paste);try{history.replaceState(null,"",paste?"#paste":location.pathname+location.search)}catch(e){}}
+$("tabFind").onclick=()=>showTab("find");$("tabPaste").onclick=()=>{showTab("paste");$("pSrc").focus()};
+if(location.hash==="#paste")showTab("paste");
 $("go").onclick=()=>run();
-["sgg","type","yrs"].forEach(k=>$(k).addEventListener("change",()=>{$("use").value="";$("zone").value="";saveForm()}));
+["sgg","yrs","basis","areaBasis"].forEach(k=>$(k).addEventListener("change",()=>{saveForm();if(last&&k!=="sgg"&&k!=="yrs")run()}));
 $("collect").onclick=async()=>{
   const b=$("collect");b.disabled=true;
-  const from=fromYm(), sgg=$("sgg").value, type=$("type").value;
-  try{let more=true,n=0,added=0;
-    while(more&&n++<8){$("msg").textContent=`국토부 자료 받는 중… (${n}회차, 1~2분 걸릴 수 있음)`;const j=await gas({action:"collect",sgg,from,type});added+=(j.added||0);more=!!j.more}
+  const from=fromYm(), sgg=$("sgg").value;let type="";
+  try{let added=0;for(type of types()){let more=true,n=0;
+    while(more&&n++<8){$("msg").textContent=`국토부 ${TYPE_LABEL[type]} 자료 받는 중… (${n}회차, 1~2분 걸릴 수 있음)`;const j=await gas({action:"collect",sgg,from,type});added+=(j.added||0);more=!!j.more}
+    delete cache[sgg+"|"+type+"|"+from]}
     $("msg").textContent=`받기 완료: 새 거래 ${added}건 추가`;
-    delete cache[sgg+"|"+type+"|"+from];
   }catch(e){
     const m=String(e.message||e);
-    $("msg").textContent=/indu|SERVICE|등록|권한|PERMISSION|ACCESS/i.test(m)||type==="indu"?"받기 실패: "+m+" — 공장·창고는 공공데이터포털에서 '국토교통부_공장 및 창고 등 부동산 매매 실거래가 자료' 활용신청이 필요할 수 있습니다.":"받기 실패: "+m;
+    $("msg").textContent=`${TYPE_LABEL[type]||""} 받기 실패: ${m}`+(/SERVICE|등록|권한|PERMISSION|ACCESS|30|22/i.test(m)?" — 공공데이터포털에서 이 유형의 실거래 API 활용신청이 필요할 수 있습니다.":"");
   }finally{b.disabled=false}
 };
 </script>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>의견 작성 — 공시지가기준법 그 밖의 요인</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--line:#e3e1d9;--ink:#222;--sub:#666;--acc:#2f6b4f;--acc2:#e6f2ea;--warn:#8a5a00;--warnbg:#fbf0d9;--blue:#1f5f99;--bluebg:#e7f0fa;--hd:#dbe8f6}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a18;--card:#24231f;--line:#3a3934;--ink:#eee;--sub:#aaa;--acc:#8fd0ab;--acc2:#21372b;--warn:#f0c46b;--warnbg:#3a3020;--blue:#9cc5f0;--bluebg:#1e2e40;--hd:#22324a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+h1{font-size:19px;margin:4px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h1 a{font-size:13px;font-weight:400;color:var(--blue);margin-left:10px}
+h2{font-size:15.5px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+label{display:flex;flex-direction:column;font-size:12.5px;color:var(--sub);gap:3px}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+textarea{width:100%;min-height:70px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+button{font:inherit;font-size:13px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.cp{border-color:var(--blue);color:var(--blue)}
+.msg{font-size:13px;color:var(--sub)}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px}
+.note{font-size:12px;color:var(--sub)}
+.tw{overflow-x:auto;margin-top:8px}
+table.ed{border-collapse:collapse;width:100%;font-size:13px}
+table.ed th,table.ed td{border:1px solid var(--line);padding:4px 5px;text-align:center;vertical-align:middle}
+table.ed th{background:var(--hd);font-weight:600}
+table.ed td input{width:100%;min-width:56px;padding:3px 5px;border-radius:5px;text-align:center}
+table.ed td input.w{min-width:150px;text-align:left}
+.out{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--bg)}
+.out table{border-collapse:collapse;font-size:13px;margin:6px 0}
+.out th,.out td{border:1px solid #999;padding:4px 8px;text-align:center;white-space:pre-line}
+.out th{background:var(--hd)}
+.out p{margin:4px 0;white-space:pre-line}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bluebg);color:var(--blue)}
+.chip.w{background:var(--warnbg);color:var(--warn)}
+details summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><span>의견 작성 <span class="note">공시지가기준법 · 그 밖의 요인 보정</span></span><span><a href="cases.html">사례 찾기</a><a href="./">검증지도</a></span></h1>
+
+<section class="card">
+<h2>0. 기본 사항<span class="sp"></span><button id="newCase">새로 시작</button></h2>
+<div class="grid">
+<label>사건 이름 (이 기기에만 저장)<input id="m_name" placeholder="예: 하대리 도로 (개인정보 넣지 마세요)"></label>
+<label>평가 목적<select id="m_purpose"><option value="보상">보상 (협의·재결)</option><option value="일반">일반 (담보·시가 등)</option></select></label>
+<label>시군구<select id="m_sgg"></select></label>
+<label>가격시점(기준시점)<input id="m_date" type="date"></label>
+<label>공시기준일<select id="m_gyear"></select></label>
+<label>대상 용도지대 (개별요인표)<select id="m_zone"></select></label>
+</div>
+<div class="row"><label style="flex:1;min-width:240px">대상 토지 지번 (표준지 찾기용, 저장 안 함)<input id="m_addr" placeholder="예: 경산시 남산면 하대리 349-4"></label><button class="pri" id="loadStd">이 동·리 표준지 불러오기</button><span class="msg" id="stdMsg"></span></div>
+<div id="tgtInfo" class="note"></div>
+</section>
+
+<section class="card">
+<h2>1. 비교표준지 선정내역<span class="sp"></span><button id="addStd">+ 직접 추가</button><button class="cp" data-copy="out1">복사</button></h2>
+<div id="stdPick"></div>
+<div class="tw"><table class="ed" id="stdTbl"></table></div>
+<div class="out" id="out1"></div>
+</section>
+
+<section class="card">
+<h2>2. 시점수정<span class="sp"></span><button class="pri" id="loadRate">지가변동률·생산자물가 불러오기</button><button class="cp" data-copy="out2">복사</button></h2>
+<div class="note">자동 불러오기는 사례통합DB [AI설정] 탭에 RONE_KEY(한국부동산원 R-ONE)·ECOS_KEY(한국은행)를 넣어 두면 됩니다. 없으면 아래 칸에 직접 넣으세요.</div>
+<div class="tw"><table class="ed" id="rateTbl"></table></div>
+<div class="grid" style="margin-top:8px">
+<label>생산자물가 기준월<input id="p_baseYm" placeholder="2025-12"></label>
+<label>기준월 지수<input id="p_base" inputmode="decimal"></label>
+<label>비교월<input id="p_curYm" placeholder="2026-11"></label>
+<label>비교월 지수<input id="p_cur" inputmode="decimal"></label>
+</div>
+<div class="msg" id="rateMsg"></div>
+<div class="out" id="out2"></div>
+</section>
+
+<section class="card">
+<h2>3. 개별요인 비교항목<span class="sp"></span><button class="cp" data-copy="out3">복사</button></h2>
+<div class="out" id="out3"></div>
+</section>
+
+<section class="card">
+<h2>4. 그 밖의 요인 — 평가선례·거래사례<span class="sp"></span><button id="loadIn">내부사례DB에서 불러오기</button><button id="addCase">+ 직접 추가</button><button class="cp" data-copy="out4">복사</button></h2>
+<details><summary class="note">표로 붙여넣기 (엑셀·한글 표에서 복사: 소재지, 지목, 용도지역, 단가, 시점, 사업명, 사례유형 순)</summary><textarea id="casePaste"></textarea><div class="row"><button id="casePasteGo">붙여넣은 표 넣기</button></div></details>
+<div id="inPick"></div>
+<div class="tw"><table class="ed" id="caseTbl"></table></div>
+<label class="row" style="flex-direction:row;gap:6px;color:var(--ink)"><input type="checkbox" id="maskPrice">출력 표에서 단가를 000,000으로 가리기 (공유용)</label>
+<div class="out" id="out4"></div>
+</section>
+
+<section class="card">
+<h2>5·6. 사례 선택 · 그 밖의 요인 보정치 산정<span class="sp"></span><button class="cp" data-copy="out5">사례 선택 복사</button><button class="cp" data-copy="out6">산정 복사</button></h2>
+<div class="note">표준지마다 짝지을 사례를 고르고, 사례 → 가격시점 시점수정치와 개별요인(표준지/사례)을 넣으세요. 개별요인 사유 문장은 1.00이 아닌 조건으로 자동으로 씁니다(고칠 수 있음).</div>
+<div id="linkArea"></div>
+<div class="out" id="out5"></div>
+<div class="out" id="out6"></div>
+</section>
+
+<section class="card">
+<h2>7. 그 밖의 요인 보정치 결정<span class="sp"></span><button class="cp" data-copy="out7">복사</button><button class="pri" id="copyAll">1~7 전체 복사</button></h2>
+<div class="tw"><table class="ed" id="decTbl"></table></div>
+<label style="margin-top:8px">결정 의견 문장<textarea id="decText"></textarea></label>
+<div class="out" id="out7"></div>
+</section>
+
+<p class="note">계산 규칙: 지가변동률은 공시기준일부터 가장 최근 고시월까지의 누계에, 미고시 기간은 마지막 고시월 변동률을 일수로 연장 적용(마지막 고시월 일수 기준)합니다. 시점수정치는 소수 다섯째 자리, 개별요인 누계는 셋째 자리, 보정치 산정은 셋째 자리에서 끊고 결정치는 둘째 자리로 맞춥니다. 반올림·버림 방식은 표 위에서 바꿀 수 있습니다. 최종 수치는 반드시 원자료(R-ONE, ECOS, 부동산공시가격알리미, 업무시스템)로 확인하세요.</p>
+</div>
+
+<script>
+const GAS_BASE='https://script.google.com/macros/s/AKfycbwq_eSZkzc2cm4pROvdNHOOooKr7X4Ozc-ideVaKWEmfGqOSJtGbwNZc1d-a6JxlRVy/exec';
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let GAS=(()=>{const u=LS('pr_gas_url')||"";if(/[?&]k=/.test(u)&&!LS("pr_gas_key"))LS("pr_gas_key",decodeURIComponent(u.match(/[?&]k=([^&]+)/)[1]));const k=LS("pr_gas_key");return k?GAS_BASE+"?k="+encodeURIComponent(k):GAS_BASE})();
+function askKey(){const k=prompt("사례통합DB 접속 열쇠를 넣어 주세요.\n(사례통합DB 시트 → 설정 탭 E1 칸, 기기마다 한 번만)");if(!k)return false;LS("pr_gas_key",k.trim());GAS=GAS_BASE+"?k="+encodeURIComponent(k.trim());LS("pr_gas_url",GAS);return true}
+async function gas(params,retry){const u=GAS+(GAS.includes("?")?"&":"?")+new URLSearchParams(params).toString();const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("웹앱 응답 "+r.status);const j=await r.json();
+  if(j&&j.auth){if(!retry&&askKey())return gas(params,true);throw new Error("접속 열쇠가 필요합니다")}if(j&&j.ok===false)throw new Error(j.error||"웹앱 오류");return j}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=s=>{const v=parseFloat(String(s==null?"":s).replace(/[^0-9.\-]/g,""));return isFinite(v)?v:NaN};
+const fmt=n=>isFinite(n)?Math.round(n).toLocaleString("ko-KR"):"-";
+const fx=(n,d)=>isFinite(n)?n.toFixed(d):"-";
+const SYM="가나다라마바사아자차카타파하".split("");
+const SGG=[["27110","대구광역시","중구"],["27140","대구광역시","동구"],["27170","대구광역시","서구"],["27200","대구광역시","남구"],["27230","대구광역시","북구"],["27260","대구광역시","수성구"],["27290","대구광역시","달서구"],["27710","대구광역시","달성군"],["27720","대구광역시","군위군"],
+["47111","경상북도","포항시 남구"],["47113","경상북도","포항시 북구"],["47130","경상북도","경주시"],["47150","경상북도","김천시"],["47170","경상북도","안동시"],["47190","경상북도","구미시"],["47210","경상북도","영주시"],["47230","경상북도","영천시"],["47250","경상북도","상주시"],["47280","경상북도","문경시"],["47290","경상북도","경산시"],["47730","경상북도","의성군"],["47750","경상북도","청송군"],["47760","경상북도","영양군"],["47770","경상북도","영덕군"],["47820","경상북도","청도군"],["47830","경상북도","고령군"],["47840","경상북도","성주군"],["47850","경상북도","칠곡군"],["47900","경상북도","예천군"],["47920","경상북도","봉화군"],["47930","경상북도","울진군"],["47940","경상북도","울릉군"]];
+/* 개별요인 비교항목 (용도지대별) — 사용자 제공 양식 기준 */
+const IND={
+"농경지대":[["가로조건",[["접근도로의 상태","접근도로의 배치, 폭, 구조 등"],["농로의 상태","농로의 폭, 포장 등"]]],["접근조건",[["교통의 편의성","인근 취락과의 접근성\n인근 교통시설과의 거리 및 접근성\n출하지와의 접근성"]]],["환경조건",[["자연환경","토양, 토질의 양부\n일조, 통풍 등"],["관개, 배수","관개의 양부\n배수의 양부"],["재해의 위험성","수해의 위험성\n기타 재해의 위험성"]]],["획지조건",[["규모, 형상 등","면적\n형상"],["고저 등","고저(경사지 등)\n경사의 방향"],["경작의 장애","장애물에 의한 장애의 정도"],["토지의 이용상황","토지이용상황 등"],["토양오염","토양오염 상태 및 정화비용 등"]]],["행정적조건",[["행정상의 조장 및 규제정도","규제의 정도"]]],["기타조건",[["기타","장래의 동향\n기타"]]]],
+"임야지대":[["가로조건",[["접근도로의 상태","접근도로의 배치, 폭, 구조 등"],["임도의 상태","임도의 배치, 폭, 구조 등"]]],["접근조건",[["인근 취락 및 교통시설과의 접근성","인근 취락과의 접근성\n인근 교통시설과의 접근성"],["임목의 반출 용이성","임목 반출의 용이성 및 시장 접근성"]]],["환경조건",[["자연환경","일조, 통풍 등\n토양, 토질의 양부"]]],["획지조건",[["규모, 형상 등","면적\n방위\n형상"],["고저, 표고 등","고저(경사지 등)\n표고\n경사의 위치 및 굴곡"],["토지이용상황","토지이용상황 등"],["임상 등","임상, 조림, 자연림, 수종, 수령"]]],["행정적조건",[["행정상의 조장 및 규제정도","조장의 정도 및 국·도립공원, 보안림, 사방지 지정 등의 규제\n기타규제(고압선, 분묘 등)"]]],["기타조건",[["기타","장래의 동향\n기타"]]]],
+"상업지대":[["가로조건",[["가로의 구조 및 상태","폭, 보도\n포장\n계통 및 연속성"]]],["접근조건",[["상업지역중심 및 공공시설의 접근성","상업지역 중심의 접근성\n공공시설의 접근성(관공서 등)"],["교통의 편의성","인근 교통시설과의 거리 및 접근성\n주차시설의 양부\n교통규제의 정도(일방통행, 주정차 금지 등)"]]],["환경조건",[["고객의 유동성","고객의 유동성 및 적합성"],["인근환경","인근토지의 이용상황\n인근토지의 이용상황과의 적합성"],["자연환경","지반, 지질 등"]]],["획지조건",[["규모, 형상 등","면적\n접면 너비 및 깊이\n형상"],["방위, 고저 등","방위\n고저(경사지 등)"],["접면도로 상태","각지, 2면획지, 3면획지 등"],["토지이용상황","토지이용상황에 따른 수익의 차이"],["토양오염","토양오염 상태 및 정화비용 등"]]],["행정적조건",[["행정상의 조장 및 규제정도","용도지역, 지구, 구역 등\n용적제한\n고도제한\n기타규제(입체이용제한 등)"]]],["기타조건",[["기타","장래의 동향\n기타"]]]],
+"주택지대":[["가로조건",[["가로의 구조 및 상태","폭, 보도\n포장\n계통의 연속성"]]],["접근조건",[["인근 상가와의 접근성","인근 상가와의 거리 및 편의성"],["교통의 접근성","인근 교통시설과의 거리 및 편의성\n대중교통의 유형과 노선"],["공공 및 편의시설과의 접근성","유치원, 초등학교, 공원, 병원, 관공서 등과의 거리 및 편의성"]]],["환경조건",[["자연환경","일조, 통풍 등\n조망, 경관 등\n지반, 지질 등"],["인근환경","인근토지의 이용상황\n인근토지의 이용상황과의 적합성"],["공급 및 처리시설의 상태","기반시설(상하수도, 전기, 도시가스, 정보통신기반시설 등)"],["위험 및 혐오시설 등","변전소, 가스탱크, 오수처리장 등의 유무\n특별고압선 등과의 거리"]]],["획지조건",[["규모, 형상 등","면적\n접면 너비 및 깊이\n형상"],["방위, 고저 등","방위\n고저(경사지 등)"],["접면도로 상태","각지, 2면획지, 3면획지 등"],["토지의 이용상황","토지이용상황 등"],["토양오염","토양오염 상태 및 정화비용 등"]]],["행정적조건",[["행정상의 규제정도","용도지역, 지구, 구역\n기타규제(입체이용제한 등)"]]],["기타조건",[["기타","장래의 동향\n기타"]]]],
+"공업지대":[["가로조건",[["가로의 구조 및 상태","폭\n포장\n계통 및 연속성"]]],["접근조건",[["도심 및 시장과의 접근성","도심과의 접근성\n판매 및 원료구입시장과의 접근성\n인력수급의 난이도"],["교통의 편의성","인근 교통시설과의 거리 및 편의성\n철도, 간선도로, IC, 공항, 항만 등과의 접근성"],["물류시설 등과의 접근성","물류시설, 제품 및 원재료의 적치장 등과의 접근성"]]],["환경조건",[["공급 및 처리시설의 상태","기반시설(동력자원, 공업용수, 공장배수 등)"],["자연환경","지반, 지질 등"]]],["획지조건",[["규모, 형상 등","면적\n형상"],["고저","고저(경사지 등)"],["접면도로 상태","각지, 2면획지, 3면획지 등"],["토지이용상황","토지이용상황 등"],["토양오염","토양오염 상태 및 정화비용 등"]]],["행정적조건",[["행정상의 조장 및 규제정도","조장의 정도\n규제의 정도\n기타규제(거래 및 업종의 제한 등)"]]],["기타조건",[["기타","장래의 동향\n기타"]]]],
+"택지후보지지대":[["가로조건",[["가로의 구조 및 상태","폭\n포장\n계통 및 연속성"]]],["접근조건",[["상가와의 접근성","인근 상가와의 접근성 및 편의성"],["교통의 편의성","인근 교통시설과의 거리 및 편의성"],["공공 및 편익시설과의 접근성","유치원, 초등학교 등과의 거리 및 접근성\n공원, 병원, 관공서 등과의 거리 및 접근성"]]],["환경조건",[["공급 및 처리시설의 상태","상하수도, 가스, 전기 등 설치의 난이"],["인근환경","주변 기존지역의 성격 및 규모"],["위험시설","변전소, 가스탱크 등의 유무\n특별고압선 등과의 거리"],["혐오시설","오수처리장, 오염발생시설, 축사 등"],["자연환경","일조, 통풍 등\n조망, 경관 등\n지반, 지질 등"]]],["획지조건",[["규모, 형상 등","면적\n형상"],["방위, 고저 등","방위\n고저(경사지 등)"],["토양오염","토양오염 상태 및 정화비용 등"]]],["택지조성조건",[["택지조성의 난이 및 유용성","택지조성의 난이도 및 필요정도\n택지로서의 유효 이용도"]]],["행정적조건",[["행정상의 조장 및 규제정도","용도지역, 지구, 구역 등\n조장의 정도\n기타규제"]]],["기타조건",[["기타","장래의 동향\n기타"]]]]
+};
+const CONDS=["가로조건","접근조건","환경조건","획지조건","행정적조건","기타조건"];
+/* 상태 */
+const blank=()=>({m:{name:"",purpose:"보상",sgg:"47290",date:"",gyear:"",zone:"농경지대"},stds:[],rates:{},ppi:{},cases:[],links:{},dec:{},decText:"",round:"round"});
+let S=(()=>{try{return Object.assign(blank(),JSON.parse(LS("opinion_case")||"{}"))}catch(e){return blank()}})();
+const save=()=>LS("opinion_case",JSON.stringify(S));
+
+/* ---------- 0. 기본 ---------- */
+SGG.forEach(([c,a,b])=>$("m_sgg").insertAdjacentHTML("beforeend",`<option value="${c}">${a.slice(0,2)} ${b}</option>`));
+Object.keys(IND).forEach(z=>$("m_zone").insertAdjacentHTML("beforeend",`<option>${z}</option>`));
+const NOWY=new Date().getFullYear();for(let y=NOWY;y>=NOWY-6;y--)$("m_gyear").insertAdjacentHTML("beforeend",`<option value="${y}">${y}.01.01</option>`);
+if(!S.m.date){const d=new Date();S.m.date=d.toISOString().slice(0,10)}if(!S.m.gyear)S.m.gyear=String(NOWY);
+["name","purpose","sgg","date","gyear","zone"].forEach(k=>{const el=$("m_"+k);el.value=S.m[k]||el.value;el.addEventListener("change",()=>{S.m[k]=el.value;save();renderAll()})});
+$("newCase").onclick=()=>{if(confirm("지금 작성 중인 내용을 지우고 새로 시작할까요?")){S=blank();S.m.date=new Date().toISOString().slice(0,10);S.m.gyear=String(NOWY);save();location.reload()}};
+const sggInfo=()=>{const r=SGG.find(x=>x[0]===S.m.sgg)||SGG[0];return{code:r[0],sido:r[1],sgg:r[2]}};
+const dOf=s=>{const m=String(s||"").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const ymd=d=>d?`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`:"";
+const ymOf=d=>d.getFullYear()*100+d.getMonth()+1;
+const dim=(y,m)=>new Date(y,m,0).getDate(); // m: 1~12
+const ymAdd=(ym,k)=>{let y=Math.floor(ym/100),m=ym%100+k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y*100+m};
+const ymTxt=ym=>`${Math.floor(ym/100)}.${String(ym%100).padStart(2,"0")}`;
+const rnd=(v,d)=>{const p=Math.pow(10,d);return S.round==="floor"?Math.floor(v*p+1e-9)/p:Math.round(v*p)/p};
+const zoneShort=z=>String(z||"").replace(/지역$/,"");
+
+/* ---------- 브이월드 (표준지 목록) ---------- */
+const vkey=()=>LS("vworld_key")||"";
+let vNoFetch=false;
+async function vw(path,params){if(!vkey())throw new Error("브이월드 키가 없습니다. 검증지도 [연결 설정]에 넣은 뒤 다시 해 주세요");
+  const u=`https://api.vworld.kr${path}?`+new URLSearchParams({key:vkey(),domain:location.origin,...params});
+  if(!vNoFetch)try{const r=await fetch(u);if(!r.ok)throw 0;return await r.json()}catch(e){vNoFetch=true}
+  return new Promise((ok,no)=>{const cb="__vw"+Math.floor(Math.random()*1e9),s=document.createElement("script");let done=false;const clean=()=>{try{delete window[cb]}catch(e){}s.remove()};
+    window[cb]=j=>{done=true;clean();ok(j)};s.onerror=()=>{if(!done){clean();no(new Error("브이월드 호출 실패"))}};setTimeout(()=>{if(!done){clean();no(new Error("브이월드 응답 시간 초과"))}},15000);s.src=u+"&callback="+cb;document.head.append(s)})}
+const fieldsOf=j=>{if(!j||typeof j!=="object")return[];for(const k of Object.keys(j)){const v=j[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&("field"in v||"totalCount"in v)){const f=v.field;return f?Array.isArray(f)?f:[f]:[]}}return[]};
+let stdList=[];
+$("loadStd").onclick=async()=>{const q=$("m_addr").value.trim();if(!q){$("stdMsg").textContent="지번을 넣어 주세요";return}
+  $("stdMsg").textContent="찾는 중…";
+  try{const sr=await vw("/req/search",{service:"search",request:"search",version:"2.0",crs:"EPSG:4326",size:"5",page:"1",query:q,type:"address",category:"parcel",format:"json",errorformat:"json"});
+    const it=(((sr||{}).response||{}).result||{}).items||[];const hit=it.find(x=>/^\d{19}$/.test(String(x.id)));if(!hit)throw new Error("지번을 찾지 못했습니다");
+    const pnu=String(hit.id),ld=pnu.slice(0,10);
+    try{const lc=fieldsOf(await vw("/ned/data/getLandCharacteristics",{pnu,format:"json",numOfRows:"100",pageNo:"1"})).sort((a,b)=>String(b.stdrYear).localeCompare(String(a.stdrYear)))[0];
+      if(lc)$("tgtInfo").innerHTML=`대상: ${esc(lc.lndcgrCodeNm)} · ${esc(lc.ladUseSittnNm)} · ${esc(lc.prposArea1Nm)} · ${esc(lc.roadSideCodeNm)} · ${esc(lc.tpgrphFrmCodeNm)}/${esc(lc.tpgrphHgCodeNm)} · 개별공시지가 ${fmt(+lc.pblntfPclnd)}원/㎡ (${esc(lc.stdrYear)})`}catch(e){}
+    let rows=[];for(const y of [S.m.gyear,String(+S.m.gyear-1)]){rows=fieldsOf(await vw("/ned/data/getReferLandPriceAttr",{ldCode:ld,stdrYear:y,format:"json",numOfRows:"1000",pageNo:"1"}));if(rows.length){if(y!==S.m.gyear)$("stdMsg").textContent=`${S.m.gyear}년 표준지가 없어 ${y}년 것을 보여 줍니다`;break}}
+    const sg=sggInfo();
+    stdList=rows.map(r=>({pnu:String(r.pnu),addr:(String(r.ldCodeNm||"").replace(sg.sido,"").replace(sg.sgg,"").trim()+" "+(r.mnnmSlno||"")).trim(),area:+r.lndpclAr,jimok:r.lndcgrCodeNm||"",use:r.ladUseSittnNm||"",zone:r.prposArea1Nm||"",road:r.roadSideCodeNm||"",shape:r.tpgrphFrmCodeNm||"",slope:r.tpgrphHgCodeNm||"",price:+r.pblntfPclnd,year:r.stdrYear}));
+    if(!$("stdMsg").textContent.includes("보여"))$("stdMsg").textContent=`표준지 ${stdList.length}곳 — 고를 것을 누르세요`;
+    drawStdPick();
+  }catch(e){$("stdMsg").textContent="실패: "+e.message}};
+function drawStdPick(){$("stdPick").innerHTML=stdList.length?`<div class="tw"><table class="ed"><tr><th>추가</th><th>소재지</th><th>면적</th><th>지목</th><th>이용상황</th><th>용도지역</th><th>도로</th><th>형상·지세</th><th>공시지가</th></tr>`+stdList.map((r,i)=>`<tr><td><button data-sp="${i}">+</button></td><td>${esc(r.addr)}</td><td>${fmt(r.area)}</td><td>${esc(r.jimok)}</td><td>${esc(r.use)}</td><td>${esc(r.zone)}</td><td>${esc(r.road)}</td><td>${esc(r.shape)} ${esc(r.slope)}</td><td>${fmt(r.price)}</td></tr>`).join("")+"</table></div>":""}
+$("stdPick").addEventListener("click",e=>{const b=e.target.closest("button[data-sp]");if(!b)return;const r=stdList[+b.dataset.sp];S.stds.push({addr:r.addr,area:r.area,jimok:r.jimok,use:r.use,zone:r.zone,road:r.road,shape:r.shape,slope:r.slope,price:r.price,note:"-"});save();renderAll()});
+$("addStd").onclick=()=>{S.stds.push({addr:"",area:"",jimok:"",use:"",zone:"",road:"",shape:"",slope:"",price:"",note:"-"});save();renderAll()};
+
+/* ---------- 편집 표 공통 ---------- */
+function edTable(tbl,cols,arr,onDel){tbl.innerHTML="<tr>"+cols.map(c=>`<th>${c[1]}</th>`).join("")+"<th></th></tr>"+arr.map((r,i)=>"<tr>"+cols.map(c=>c[2]==="ro"?`<td>${esc(typeof c[3]==="function"?c[3](r,i):r[c[0]])}</td>`:`<td><input data-i="${i}" data-k="${c[0]}" class="${c[2]||""}" value="${esc(r[c[0]]??"")}"></td>`).join("")+`<td><button data-del="${i}">✕</button></td></tr>`).join("");
+  tbl.oninput=e=>{const x=e.target;if(!x.dataset.k)return;arr[+x.dataset.i][x.dataset.k]=x.value;save();renderOut()};
+  tbl.onclick=e=>{const b=e.target.closest("button[data-del]");if(!b)return;arr.splice(+b.dataset.del,1);onDel&&onDel(+b.dataset.del);save();renderAll()}}
+
+/* ---------- 2. 시점수정 계산 ---------- */
+/* series: [{ym:202501, r:0.254}] (월 변동률 %) — 시작일~종료일, 고시 안 된 달은 마지막 고시월 변동률을 일수로 연장 */
+function rateCalc(series,start,end,manual){
+  if(manual&&isFinite(num(manual.cum))&&manual.last&&isFinite(num(manual.rate))){ // 직접 입력: 공시기준일~마지막 고시월 누계
+    const last=+String(manual.last).replace(/\D/g,"").slice(0,6),cum=num(manual.cum),r=num(manual.rate),D=dim(Math.floor(last/100),last%100);
+    const extStart=new Date(Math.floor(ymAdd(last,1)/100),ymAdd(last,1)%100-1,1),ext=Math.max(0,Math.round((end-extStart)/864e5)+1);
+    const f=rnd((1+cum/100)*(1+r/100*ext/D),5);
+    return {factor:f,last,ext,D,lines:[`${ymd(start)} ~ ${ymd(new Date(Math.floor(last/100),last%100,0))} : ${fx(cum,3)}`,ext?`${ymTxt(last)}.01 ~ ${ymd(new Date(Math.floor(last/100),last%100,0))} : ${fx(r,3)}`:""].filter(Boolean),formula:ext?`( 1 + ${fx(cum/100,5)} ) × ( 1 + ${fx(r/100,5)} × ${ext}/${D} )`:`( 1 + ${fx(cum/100,5)} )`,manual:true}}
+  if(!series||!series.length)return null;
+  const M={};series.forEach(x=>M[x.ym]=+x.r);const last=Math.max(...series.map(x=>x.ym));
+  const sYm=ymOf(start),eYm=ymOf(end);let prod=1;const lines=[];
+  // 고시된 구간: 시작월~min(종료월, 마지막 고시월)
+  const pubEnd=Math.min(eYm,last);
+  for(let ym=sYm;ym<=pubEnd;ym=ymAdd(ym,1)){const y=Math.floor(ym/100),m=ym%100,D=dim(y,m);const d0=ym===sYm?start.getDate():1,d1=ym===eYm?end.getDate():D;const fr=(d1-d0+1)/D;const r=M[ym]??0;prod*=1+r/100*fr}
+  const cum=(prod-1)*100;const pubEndDate=pubEnd===eYm?end:new Date(Math.floor(pubEnd/100),pubEnd%100,0);
+  lines.push(`${ymd(start)} ~ ${ymd(pubEndDate)} : ${fx(cum,3)}`);
+  let ext=0,D=dim(Math.floor(last/100),last%100),rl=M[last];
+  if(eYm>last){const extStart=new Date(Math.floor(ymAdd(last,1)/100),ymAdd(last,1)%100-1,1);ext=Math.round((end-extStart)/864e5)+1;lines.push(`${ymTxt(last)}.01 ~ ${ymd(new Date(Math.floor(last/100),last%100,0))} : ${fx(rl,3)}`)}
+  const f=rnd((1+rnd(cum,3)/100)*(1+(ext?rl/100*ext/D:0)),5);
+  return {factor:f,last,ext,D,lines,formula:ext?`( 1 + ${fx(rnd(cum,3)/100,5)} ) × ( 1 + ${fx(rl/100,5)} × ${ext}/${D} )`:`( 1 + ${fx(rnd(cum,3)/100,5)} )`}}
+const zonesUsed=()=>[...new Set(S.stds.map(s=>s.zone).filter(Boolean).map(zoneShort))];
+async function loadRates(){const sg=sggInfo(),start=new Date(+S.m.gyear,0,1),end=dOf(S.m.date);if(!end){$("rateMsg").textContent="가격시점을 넣어 주세요";return}
+  const zs=new Set(zonesUsed());S.cases.forEach(c=>c.zone&&zs.add(zoneShort(c.zone)));
+  const from=String(Math.min(+S.m.gyear*100+1,...S.cases.map(c=>{const d=dOf(c.date);return d?ymOf(d):999999}))),to=String(ymOf(end));
+  const errs=[];
+  for(const z of zs){$("rateMsg").textContent=`지가변동률(${z}) 불러오는 중…`;
+    try{const j=await gas({action:"landrate",sido:sg.sido,sgg:sg.sgg,zone:z+"지역",from,to});S.rates[z]=Object.assign(S.rates[z]||{},{series:j.series,kind:j.kind,region:j.region})}catch(e){errs.push(z+": "+e.message)}}
+  try{const base=+S.m.gyear*100-100+12,j=await gas({action:"ppi",from:String(ymAdd(base,-1)),to});S.ppi.series=j.series}catch(e){errs.push("생산자물가: "+e.message)}
+  save();renderAll();$("rateMsg").textContent=errs.length?"일부 못 불러옴 → 직접 넣어 주세요: "+errs.join(" / "):"불러왔습니다. 원자료와 대조해 확인하세요."}
+$("loadRate").onclick=loadRates;
+function ppiCalc(){const P=S.ppi,end=dOf(S.m.date);let baseYm=P.baseYm,curYm=P.curYm,base=num(P.base),cur=num(P.cur);
+  if(P.series&&P.series.length&&end){const M={};P.series.forEach(x=>M[x.ym]=x.v);const last=Math.max(...P.series.map(x=>x.ym));
+    const bym=(+S.m.gyear-1)*100+12;let cym=ymOf(end);cym=end.getDate()>=15&&M[cym]?cym:ymAdd(cym,-1);if(cym>last)cym=last;
+    if(!isFinite(base)&&M[bym]){base=M[bym];baseYm=ymTxt(bym)}if(!isFinite(cur)&&M[cym]){cur=M[cym];curYm=ymTxt(cym)}}
+  return {baseYm,curYm,base,cur,ratio:isFinite(base)&&isFinite(cur)&&base>0?rnd(cur/base,5):NaN}}
+["p_baseYm","p_base","p_curYm","p_cur"].forEach(k=>$(k).addEventListener("input",()=>{S.ppi[k.slice(2)]=$(k).value;save();renderOut()}));
+
+/* ---------- 4. 사례 ---------- */
+let inRows=[];
+$("loadIn").onclick=async()=>{const sg=sggInfo();$("inPick").innerHTML='<span class="msg">불러오는 중…</span>';
+  try{const j=await gas({action:"internal",sido:sg.sido.slice(0,2),sgg:sg.sgg});inRows=j.rows||[];
+    $("inPick").innerHTML=inRows.length?`<div class="tw"><table class="ed"><tr><th>추가</th><th>구분</th><th>시점</th><th>소재지</th><th>지목</th><th>용도지역</th><th>단가</th><th>공시 배율</th></tr>`+inRows.map((r,i)=>`<tr><td><button data-ip="${i}">+</button></td><td>${esc(r["구분"])}</td><td>${esc(r["거래·기준시점"])}</td><td>${esc((r["법정동"]||"")+" "+(r["지번"]||""))}</td><td>${esc(r["지목"])}</td><td>${esc(r["용도지역"])}</td><td>${fmt(num(r["단가(원/㎡)"]))}</td><td>${esc(r["공시지가 배율"])}</td></tr>`).join("")+"</table></div>":'<span class="msg">이 시군구 내부 사례가 없습니다. 사례 찾기의 [사례 붙여넣기]로 먼저 넣어 주세요.</span>'}catch(e){$("inPick").innerHTML=`<span class="msg">실패: ${esc(e.message)}</span>`}};
+$("inPick").addEventListener("click",e=>{const b=e.target.closest("button[data-ip]");if(!b)return;const r=inRows[+b.dataset.ip],g=String(r["구분"]||"");
+  S.cases.push({addr:((r["법정동"]||"")+" "+(r["지번"]||"")).trim(),jimok:r["지목"]||"",zone:zoneShort(r["용도지역"]),unit:fmt(num(r["단가(원/㎡)"])),date:String(r["거래·기준시점"]||"").replace(/-/g,"."),project:"",kind:/KAIS|거래/.test(g+r["출처"])?"실거래":(g.match(/\((.*)\)/)||[,"평가선례"])[1]});save();renderAll()});
+$("addCase").onclick=()=>{S.cases.push({addr:"",jimok:"",zone:"",unit:"",date:"",project:"",kind:""});save();renderAll()};
+$("casePasteGo").onclick=()=>{$("casePaste").value.replace(/\r/g,"").split("\n").filter(l=>l.trim()).forEach(l=>{const f=l.split("\t").map(x=>x.trim());if(f.length<4||/소재지/.test(f[0]+f[1]))return;
+  if(/^\d+$/.test(f[0])&&f.length>=8)f.shift(); S.cases.push({addr:f[0]||"",jimok:f[1]||"",zone:f[2]||"",unit:f[3]||"",date:f[4]||"",project:f[5]||"",kind:f[6]||""})});$("casePaste").value="";save();renderAll()};
+$("maskPrice").onchange=()=>{S.mask=$("maskPrice").checked;save();renderOut()};
+
+/* ---------- 5·6. 짝짓기·산정 ---------- */
+const caseNo=i=>String(i+1);
+function link(i){return S.links[i]||(S.links[i]={c:"",sajeong:"1.000",time:"",timeAuto:true,region:"1.000",regionText:"인근지역에 위치하여 지역요인 대등함.",ind:["1.00","1.00","1.00","1.00","1.00","1.00"],indText:""})}
+function indProd(L){return rnd(L.ind.reduce((p,v)=>p*(isFinite(num(v))?num(v):1),1),3)}
+function autoIndText(i,L){const c=S.cases[+L.c],z=IND[S.m.zone]||IND["농경지대"];const better=[],worse=[];
+  L.ind.forEach((v,k)=>{v=num(v);if(!isFinite(v)||Math.abs(v-1)<1e-9)return;const cond=CONDS[k],grp=z.find(g=>g[0]===cond||(k===2&&g[0]==="환경조건"));const item=grp?grp[1].map(x=>x[0]).slice(0,2).join(", "):"";(v>1?better:worse).push(`${cond}${item?"("+item+" 등)":""}`)});
+  if(!better.length&&!worse.length)return `표준지는 사례 ${c?caseNo(+L.c)+")":""} 대비 개별요인 대등함.`;
+  return `표준지는 사례 ${c?caseNo(+L.c)+")":""} 대비 `+[better.length?better.join(", ")+"에서 우세":"",worse.length?worse.join(", ")+"에서 열세":""].filter(Boolean).join("하고, ")+"함."}
+function caseTime(L,c){const d=dOf(c&&c.date),end=dOf(S.m.date),sg=sggInfo();const per=d&&end?`${ymd(d)} ~ ${ymd(end)}, ${sg.sido} ${sg.sgg} ${zoneShort(c.zone)}지역`:"";
+  if(!L.timeAuto&&isFinite(num(L.time)))return {factor:num(L.time),text:L.timeText||per};const R=S.rates[zoneShort(c&&c.zone)];if(!d||!end||!R)return {factor:isFinite(num(L.time))?num(L.time):NaN,text:""};
+  const rc=rateCalc(R.series,d,end,null);return rc?{factor:rc.factor,text:`${ymd(d)} ~ ${ymd(end)}, ${sggInfo().sido} ${sggInfo().sgg} ${zoneShort(c.zone)}지역`}:{factor:NaN,text:""}}
+function calcStd(i){const s=S.stds[i],L=link(i),c=S.cases[+L.c];const tA=stdTime(s);const price=num(s.price);
+  const a=isFinite(price)&&isFinite(tA.factor)?Math.round(price*tA.factor):NaN;
+  const ct=caseTime(L,c);const unit=num(c&&c.unit);const ind=indProd(L);
+  const b=isFinite(unit)&&isFinite(ct.factor)?Math.round(unit*num(L.sajeong||1)*ct.factor*num(L.region||1)*ind):NaN;
+  const raw=isFinite(a)&&isFinite(b)&&a>0?b/a:NaN;return {s,L,c,tA,a,ct,ind,b,raw:isFinite(raw)?rnd(raw,3):NaN,dec2:isFinite(raw)?rnd(rnd(raw,3),2):NaN}}
+function stdTime(s){const z=zoneShort(s.zone),R=S.rates[z]||{};const start=new Date(+S.m.gyear,0,1),end=dOf(S.m.date);if(!end)return{factor:NaN};const rc=rateCalc(R.series,start,end,R.manual);return rc||{factor:NaN}}
+function drawLinks(){const el=$("linkArea");if(!S.stds.length){el.innerHTML='<div class="note">먼저 1번에서 표준지를 넣어 주세요.</div>';return}
+  el.innerHTML=`<div class="row"><span class="note">끝수 처리</span><select id="roundSel"><option value="round">반올림</option><option value="floor">버림</option></select></div>`+S.stds.map((s,i)=>{const L=link(i);
+   return `<div class="card" style="margin-top:8px;background:var(--bg)"><b>비교표준지 (${SYM[i]})</b> <span class="note">${esc(s.addr)} · ${fmt(num(s.price))}원/㎡</span>
+   <div class="grid" style="margin-top:6px">
+   <label>짝지을 사례<select data-li="${i}" data-lk="c"><option value="">고르기</option>${S.cases.map((c,k)=>`<option value="${k}"${String(k)===String(L.c)?" selected":""}>사례 ${caseNo(k)}) ${esc(c.addr)} ${esc(c.unit)}</option>`).join("")}</select></label>
+   <label>사정보정<input data-li="${i}" data-lk="sajeong" value="${esc(L.sajeong)}"></label>
+   <label>사례 시점수정 <span class="note">(비우면 자동)</span><input data-li="${i}" data-lk="time" value="${esc(L.timeAuto?"":L.time)}" placeholder="자동"></label>
+   <label>지역요인<input data-li="${i}" data-lk="region" value="${esc(L.region)}"></label>
+   </div>
+   <div class="tw"><table class="ed"><tr>${CONDS.map(c=>`<th>${c}</th>`).join("")}<th>누계</th></tr><tr>${L.ind.map((v,k)=>`<td><input data-li="${i}" data-lk="ind" data-kk="${k}" value="${esc(v)}"></td>`).join("")}<td id="ip${i}">${fx(indProd(L),3)}</td></tr></table></div>
+   <label style="margin-top:6px">개별요인 사유 (비우면 자동 문장)<input data-li="${i}" data-lk="indText" value="${esc(L.indText)}" placeholder="${esc(autoIndText(i,L))}"></label>
+   <label>지역요인 문장<input data-li="${i}" data-lk="regionText" value="${esc(L.regionText)}"></label></div>`}).join("");
+  $("roundSel").value=S.round;$("roundSel").onchange=()=>{S.round=$("roundSel").value;save();renderAll()}}
+$("linkArea").addEventListener("input",e=>{const x=e.target,i=x.dataset.li;if(i==null)return;const L=link(+i),k=x.dataset.lk;
+  if(k==="ind"){L.ind[+x.dataset.kk]=x.value;$("ip"+i).textContent=fx(indProd(L),3)}else if(k==="time"){L.time=x.value;L.timeAuto=!x.value.trim()}else L[k]=x.value;save();renderOut()});
+$("linkArea").addEventListener("change",e=>{if(e.target.dataset.lk==="c"){link(+e.target.dataset.li).c=e.target.value;save();renderAll()}});
+
+/* ---------- 출력 ---------- */
+const T=(head,rows,o)=>`<table${o?" "+o:""}><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const shapeSlope=s=>[String(s.shape||"").replace(/형$/,""),s.slope].filter(Boolean).join("\n");
+const roadShort=r=>String(r||"").replace("한면","").replace(/^세로\(가\)$/,"세로(가)");
+const money=v=>S.mask?"000,000":fmt(num(v));
+function renderOut(){const sg=sggInfo(),end=dOf(S.m.date),gy=S.m.gyear,bo=S.m.purpose==="보상";
+  // 1
+  $("out1").innerHTML=`<p><b>나. 비교표준지 선정내역</b></p><p style="text-align:right">(공시기준일 : ${gy}.01.01.)</p>`+T(["기호","소재지","면적\n(㎡)","지목","이용\n상황","용도\n지역","도로\n교통","형상\n지세","공시지가\n(원/㎡)","비고"],S.stds.map((s,i)=>[SYM[i],esc(s.addr),fmt(num(s.area)),esc(s.jimok),esc(s.use),esc(zoneShort(s.zone)),esc(roadShort(s.road)),esc(shapeSlope(s)),fmt(num(s.price)),esc(s.note||"-")]));
+  // 2
+  const zs=zonesUsed();const per=end?`${gy}.01.01 ~ ${ymd(end)}`:"";
+  let notes=[];const rr=zs.map(z=>{const R=S.rates[z]||{};const rc=rateCalc(R.series,new Date(+gy,0,1),end||new Date(),R.manual);
+    if(rc&&rc.ext)notes.push(`※ ${ymTxt(ymAdd(rc.last,1)).replace(".","년 ")}월 이후 지가변동률은 미고시되어, ${ymTxt(rc.last).replace(".","년 ")}월분 지가변동률을 연장 적용하였음.`);
+    return [esc(z.length>=4?z.slice(0,2)+"\n"+z.slice(2):z+"\n지역"),per,rc?fx((rc.factor-1)*100,3)+"%":"(입력 필요)",rc?esc(`${sg.sido} ${sg.sgg} (${String(gy).slice(2)}.01.01-${end?ymd(end).slice(2):""}) (${z}지역)${R.kind&&!/용도지역/.test(R.kind)&&!rc.manual?" ※"+R.kind:""}\n${rc.lines.join("\n")}\n\n${rc.formula}\n≒ ${fx(rc.factor,5)}`):""]});
+  const P=ppiCalc();
+  $("out2").innerHTML=`<p><b>2. 시점수정</b></p><p><b>가. 지가변동률(${esc(sg.sido)} ${esc(sg.sgg)})</b></p>`+T(["용도\n지역","기 간","지가변동률\n(%)","비 고"],rr)+[...new Set(notes)].map(n=>`<p>${esc(n)}</p>`).join("")+
+   `<p><b>나. 생산자물가상승률</b></p>`+(isFinite(P.ratio)?`<p>○ ${esc(P.curYm)} 생산자물가지수 : ${fx(P.cur,2)}\n○ ${esc(P.baseYm)} 생산자물가지수 : ${fx(P.base,2)}\n○ 상승률 : ${fx(P.cur,2)} / ${fx(P.base,2)} ≒ ${fx(P.ratio,5)} (약 ${fx((P.ratio-1)*100,3)}% ${P.ratio>=1?"상승":"하락"})</p>`:`<p>(생산자물가지수 입력 필요)</p>`)+
+   `<p><b>다. 시점수정치 결정</b>\n시점수정은 지가변동률에 의한 방법과 생산자물가상승률에 의한 방법이 있으나, 생산자물가상승률은 일반재화를 기준으로 하여 산정한 전국적인 물가지수로서 당해지역의 현실적인 지가변동추이를 적정히 반영치 못하고 있다고 판단되어, 「부동산 거래신고 등에 관한 법률」 제19조에 따라 국토교통부장관이 조사·발표하는 비교표준지가 소재하는 시·군·구의 같은 용도지역 지가변동률을 적용하여 시점수정하였음.</p>`;
+  if(P.baseYm&&!$("p_baseYm").value)$("p_baseYm").placeholder=P.baseYm;if(P.curYm&&!$("p_curYm").value)$("p_curYm").placeholder=P.curYm;
+  // 3
+  const Z=IND[S.m.zone];const rows3=[];Z.forEach(([cond,items])=>items.forEach(([it,sub],k)=>rows3.push([k?"":esc(cond),esc(it),esc(sub)])));
+  $("out3").innerHTML=`<p><b>4. 개별요인 비교</b></p><p><b>가. 비교항목</b></p><p>&lt; ${esc(S.m.zone.replace("지대",""))}지대 &gt;</p>`+T(["조건","항목","세항목"],rows3);
+  // 4
+  $("out4").innerHTML=`<p><b>5. 그 밖의 요인 보정</b></p><p><b>가. 그 밖의 요인 보정의 근거 및 필요성</b>\n「감정평가에 관한 규칙」 제14조, 대법원판례 "2003다38207판결(2004.5.14선고)", "2002두5054(2003.7.25선고)", 국토교통부 유권해석(건설부 토정 30241-36538, 1991.12.28) 등에서 그 밖의 요인 보정의 필요성을 인정하고 있는 바, 인근의 ${bo?"보상선례":"평가선례"} 및 거래사례, 지가수준 및 지가동향 등을 기초로 그 밖의 요인을 보정하고자 함.</p>`+
+   `<p><b>나. 그 밖의 요인 보정치 산정방법</b>\n${bo?"보상선례":"평가선례"}(거래사례)기준 표준지가격과 가격시점의 표준지가격과의 격차율을 기준으로 아래와 같은 산식에 의거하여 산출하였음.</p>`+
+   T(["그 밖의 요인 보정치","≒","사례단가 × (사정보정) × 시점수정 × 지역요인비교 × 개별요인비교\n──────────────\n표준지공시지가 × 시점수정"],[]).replace("<tr></tr>","")+
+   `<p><b>다. 인근지역 평가선례 및 거래사례</b></p><p style="text-align:right">(출처:한국감정평가사협회 감정평가정보화시스템, 등기사항전부증명서 및 국토교통부 실거래가 자료)</p>`+
+   T(["구분","소재지","지목","용도\n지역","평가(거래)단가\n(원/㎡)","기준시점\n(거래시점)","사업명 등","사례유형"],S.cases.map((c,k)=>[caseNo(k),esc(c.addr),esc(c.jimok),esc(zoneShort(c.zone)),money(c.unit),esc(c.date),esc(c.project||"-"),esc(c.kind)]));
+  // 5
+  const used=S.stds.map((s,i)=>link(i).c).map(c=>c===""?"-":caseNo(+c));
+  $("out5").innerHTML=`<p><b>라. 사례의 선택</b>\n대상 토지와 용도지역 및 이용상황이 동일하고 인근지역 내 소재한 최근의 사례로서 ${bo?"본건 개발사업의 영향으로 인한 개발이익이 포함되지 않고 ":""}그 가격이 정상적일 뿐 아니라 대표적인 것으로서 본건의 적정한 ${bo?"보상액":"가격"} 산정에 필요한 것으로 인정되는 아래의 사례를 그 밖의 요인 보정으로 선택하였음. 선정된 사례는 정상적인 거래로 판단되어 별도의 사정보정은 필요치 않은 바 생략함.</p>`+
+   T(["표준지 기호",...S.stds.map((s,i)=>SYM[i])],[["사례 기호",...used]]);
+  // 6
+  $("out6").innerHTML=S.stds.map((s,i)=>{const R=calcStd(i),L=R.L,c=R.c;if(!c)return `<p>(${SYM[i]}) 짝지을 사례를 고르세요.</p>`;
+    const tAf=R.tA.factor;
+    return `<p><b>비교표준지 (${SYM[i]})</b></p>`+`<table><tr><th rowspan="2">기준시점현재\n표준지가격(a)</th><th>표준지 공시지가\n(${gy}.01.01)</th><th colspan="4">시점수정\n(${gy}.01.01. ~ ${end?ymd(end)+".":""})</th><th>기준시점현재\n표준지가격</th></tr><tr><td>${fmt(num(s.price))}</td><td colspan="4">${fx(tAf,5)}</td><td>${fmt(R.a)}</td></tr>
+     <tr><th rowspan="2">사례기준\n표준지가격(b)</th><th>사례 ${caseNo(+L.c)})</th><th>사정보정</th><th>시점수정</th><th>지역요인</th><th>개별요인</th><th>사례기준\n표준지가격</th></tr><tr><td>${money(c.unit)}</td><td>${fx(num(L.sajeong),3)}</td><td>${fx(R.ct.factor,5)}</td><td>${fx(num(L.region),3)}</td><td>${fx(R.ind,3)}</td><td>${fmt(R.b)}</td></tr>
+     <tr><th>보정치</th><th colspan="5">보정치산정(B/A)</th><th>보정치</th></tr><tr><td></td><td colspan="5">${fmt(R.b)}  /  ${fmt(R.a)}  ≒  ${fx(R.raw,3)}</td><td><b>${fx(R.dec2,2)}</b></td></tr></table>`+
+     `<p>※ ${num(L.sajeong)===1?"정상적인 거래로 판단되어 별도의 사정보정은 필요하지 아니함.(1.000)":"사정보정: "+fx(num(L.sajeong),3)}\n※ 시점수정(${esc(R.ct.text||L.timeText||"사례시점 ~ 가격시점")}): ${fx(R.ct.factor,5)}\n※ 지역요인: ${esc(L.regionText)}(비교치: ${fx(num(L.region),3)})\n※ 개별요인 비교(표준지/사례):</p>`+
+     T(["가로조건","접근조건","환경(자연)조건","획지조건","행정적조건","기타조건","누계"],[[...L.ind.map(v=>fx(num(v),2)),fx(R.ind,3)]])+`<p>${esc(L.indText||autoIndText(i,L))}</p>`}).join("");
+  // 7
+  const decRows=S.stds.map((s,i)=>{const R=calcStd(i);const v=S.dec[i]!=null&&S.dec[i]!==""?S.dec[i]:(isFinite(R.dec2)?fx(R.dec2,2):"");return v});
+  if(!S.decText)S.decText="그 밖의 요인 보정치는 인근지역의 보상선례 및 거래사례를 기준으로 산정하였으며, 인근지역의 다른 거래사례 및 평가선례와 비교하여 검토한 결과, 사례의 위치, 형상, 환경, 이용상황 등을 종합적으로 고려하여 볼 때 적정하다고 판단됨.\n\n인근 및 유사지역의 정상적인 지가수준 등을 종합 참작하여 거래사례와 공시지가와의 격차율을 산정한 결과 적정한 균형을 유지하고 있는 바, 그 밖의 요인 보정치를 다음과 같이 결정함.";
+  if(!bo)S.decText=S.decText.replace("보상선례","평가선례");
+  $("out7").innerHTML=`<p><b>바. 인근지역의 거래사례 및 평가선례 분석을 통한 검증 / 사. 그 밖의 요인 보정치 결정</b></p><p>${esc(S.decText)}</p>`+T(["표준지 기호",...S.stds.map((s,i)=>SYM[i])],[["그 밖의 요인 보정치",...decRows.map(esc)]]);
+  if(document.activeElement!==$("decText"))$("decText").value=S.decText;
+}
+$("decText").addEventListener("input",()=>{S.decText=$("decText").value;save();renderOut()});
+function drawDec(){$("decTbl").innerHTML="<tr><th>표준지</th><th>산정치</th><th>결정치 (비우면 산정치)</th></tr>"+S.stds.map((s,i)=>{const R=calcStd(i);return `<tr><td>${SYM[i]}</td><td>${fx(R.raw,3)}</td><td><input data-dec="${i}" value="${esc(S.dec[i]??"")}" placeholder="${fx(R.dec2,2)}"></td></tr>`}).join("")}
+$("decTbl").addEventListener("input",e=>{const i=e.target.dataset.dec;if(i==null)return;S.dec[i]=e.target.value;save();renderOut()});
+function drawRateTbl(){const zs=zonesUsed();$("rateTbl").innerHTML="<tr><th>용도지역</th><th>자동 불러온 자료</th><th>직접: 누계(%)<br><span class='note'>공시기준일~마지막 고시월</span></th><th>마지막 고시월</th><th>그 달 변동률(%)</th><th>시점수정치</th></tr>"+
+  (zs.length?zs.map(z=>{const R=S.rates[z]||(S.rates[z]={});const m=R.manual||(R.manual={});const end=dOf(S.m.date);const rc=end?rateCalc(R.series,new Date(+S.m.gyear,0,1),end,m):null;
+   return `<tr><td>${esc(z)}</td><td>${R.series?`<span class="chip">${esc(R.kind||"")} ${R.series.length}개월</span>${R.kind&&!/용도지역/.test(R.kind)?' <span class="chip w">용도지역별 아님</span>':""}`:'<span class="chip w">없음</span>'}</td><td><input data-rz="${esc(z)}" data-rk="cum" value="${esc(m.cum||"")}"></td><td><input data-rz="${esc(z)}" data-rk="last" value="${esc(m.last||"")}" placeholder="2026-10"></td><td><input data-rz="${esc(z)}" data-rk="rate" value="${esc(m.rate||"")}"></td><td>${rc?fx(rc.factor,5)+(rc.manual?" (직접)":""):"-"}</td></tr>`}).join(""):"<tr><td colspan='6'>1번에 표준지를 넣으면 용도지역별로 나옵니다.</td></tr>")}
+$("rateTbl").addEventListener("input",e=>{const z=e.target.dataset.rz;if(!z)return;(S.rates[z].manual||(S.rates[z].manual={}))[e.target.dataset.rk]=e.target.value;save();renderOut();clearTimeout(drawRateTbl.t);drawRateTbl.t=setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset.rk,zz=a&&a.dataset.rz,pos=a&&a.selectionStart;drawRateTbl();if(k){const n=$("rateTbl").querySelector(`input[data-rz="${CSS.escape(zz)}"][data-rk="${k}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},700)});
+function renderAll(){
+  edTable($("stdTbl"),[["sym","기호","ro",(r,i)=>SYM[i]],["addr","소재지","w"],["area","면적"],["jimok","지목"],["use","이용상황"],["zone","용도지역"],["road","도로교통"],["shape","형상"],["slope","지세"],["price","공시지가"],["note","비고"]],S.stds,i=>{const n={};Object.keys(S.links).forEach(k=>{if(+k<i)n[k]=S.links[k];else if(+k>i)n[+k-1]=S.links[k]});S.links=n});
+  edTable($("caseTbl"),[["no","기호","ro",(r,i)=>caseNo(i)],["addr","소재지","w"],["jimok","지목"],["zone","용도지역"],["unit","단가(원/㎡)"],["date","기준(거래)시점"],["project","사업명 등","w"],["kind","사례유형"]],S.cases,i=>{Object.values(S.links).forEach(L=>{if(L.c!==""){if(+L.c===i)L.c="";else if(+L.c>i)L.c=String(+L.c-1)}})});
+  drawRateTbl();drawLinks();drawDec();
+  const P=S.ppi;["baseYm","base","curYm","cur"].forEach(k=>{if(document.activeElement!==$("p_"+k))$("p_"+k).value=P[k]||""});
+  $("maskPrice").checked=!!S.mask;renderOut()}
+/* ---------- 복사 (한글·워드에 표 그대로) ---------- */
+async function copyHtml(html){const plain=html.replace(/<\/(p|tr)>/g,"\n").replace(/<\/t[dh]>/g,"\t").replace(/<[^>]+>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+  const styled=`<div style="font-family:'맑은 고딕';font-size:10pt">${html.replace(/<table/g,'<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-size:10pt"').replace(/<th/g,'<th style="background:#dbe8f6;border:1px solid #777"').replace(/<td/g,'<td style="border:1px solid #777;text-align:center"').replace(/\n/g,"<br>")}</div>`;
+  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([styled],{type:"text/html"}),"text/plain":new Blob([plain],{type:"text/plain"})})]);return true}catch(e){try{await navigator.clipboard.writeText(plain);return true}catch(_){return false}}}
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-copy]");if(!b)return;const ok=await copyHtml($(b.dataset.copy).innerHTML);const t=b.textContent;b.textContent=ok?"복사됨":"복사 실패";setTimeout(()=>b.textContent=t,1500)});
+$("copyAll").onclick=async()=>{const ok=await copyHtml(["out1","out2","out3","out4","out5","out6","out7"].map(id=>$(id).innerHTML).join("<p></p>"));$("copyAll").textContent=ok?"복사됨":"복사 실패";setTimeout(()=>$("copyAll").textContent="1~7 전체 복사",1500)};
+renderAll();
+</script>
+</body>
+</html>
