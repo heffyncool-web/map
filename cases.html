@@ -114,7 +114,9 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 </div>
 
 <script>
-const GAS=(()=>{try{return localStorage.getItem('pr_gas_url')}catch(e){return null}})()||'https://script.google.com/macros/s/AKfycbwq_eSZkzc2cm4pROvdNHOOooKr7X4Ozc-ideVaKWEmfGqOSJtGbwNZc1d-a6JxlRVy/exec';
+const GAS_BASE='https://script.google.com/macros/s/AKfycbwq_eSZkzc2cm4pROvdNHOOooKr7X4Ozc-ideVaKWEmfGqOSJtGbwNZc1d-a6JxlRVy/exec';
+let GAS=(()=>{try{return localStorage.getItem('pr_gas_url')}catch(e){return null}})()||GAS_BASE;
+function askKey(){const k=prompt("사례통합DB 접속 열쇠를 넣어 주세요.\n(사례통합DB 시트 → 설정 탭 E1 칸, 기기마다 한 번만)");if(!k)return false;GAS=GAS_BASE+"?k="+encodeURIComponent(k.trim());try{localStorage.setItem("pr_gas_url",GAS)}catch(e){}return true}
 const SGG=[["27110","대구 중구"],["27140","대구 동구"],["27170","대구 서구"],["27200","대구 남구"],["27230","대구 북구"],["27260","대구 수성구"],["27290","대구 달서구"],["27710","대구 달성군"],["27720","대구 군위군"],
 ["47111","포항 남구"],["47113","포항 북구"],["47130","경주시"],["47150","김천시"],["47170","안동시"],["47190","구미시"],["47210","영주시"],["47230","영천시"],["47250","상주시"],["47280","문경시"],["47290","경산시"],["47730","의성군"],["47750","청송군"],["47760","영양군"],["47770","영덕군"],["47820","청도군"],["47830","고령군"],["47840","성주군"],["47850","칠곡군"],["47900","예천군"],["47920","봉화군"],["47930","울진군"],["47940","울릉군"]];
 const TYPE_LABEL={land:"토지",indu:"공장·창고",nrg:"상업·업무용",sh:"단독·다가구"};
@@ -131,7 +133,9 @@ function saveForm(){const s={band};["sgg","umd","type","use","zone","area","basi
 $("target").addEventListener("blur",()=>{const v=num($("target").value);if(isFinite(v))$("target").value=v.toLocaleString("ko-KR")});
 
 function fromYm(){const d=new Date();d.setFullYear(d.getFullYear()-(+$("yrs").value));return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")}
-async function gas(params){const u=GAS+"?"+new URLSearchParams(params).toString();const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("웹앱 응답 "+r.status);const j=await r.json();if(j&&j.ok===false)throw new Error(j.error||"웹앱 오류");return j}
+async function gas(params,retry){const u=GAS+(GAS.includes("?")?"&":"?")+new URLSearchParams(params).toString();const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("웹앱 응답 "+r.status);const j=await r.json();
+  if(j&&j.auth){if(!retry&&askKey())return gas(params,true);throw new Error("접속 열쇠가 필요합니다 (설정 탭 E1)")}
+  if(j&&j.ok===false)throw new Error(j.error||"웹앱 오류");return j}
 async function load(force){
   const key=$("sgg").value+"|"+$("type").value+"|"+fromYm();
   if(!force&&cache[key])return cache[key];
