@@ -249,8 +249,8 @@ function autoIndText(i,L){const c=S.cases[+L.c],z=IND[S.m.zone]||IND["농경지�
   L.ind.forEach((v,k)=>{v=num(v);if(!isFinite(v)||Math.abs(v-1)<1e-9)return;const cond=CONDS[k],grp=z.find(g=>g[0]===cond||(k===2&&g[0]==="환경조건"));const item=grp?grp[1].map(x=>x[0]).slice(0,2).join(", "):"";(v>1?better:worse).push(`${cond}${item?"("+item+" 등)":""}`)});
   if(!better.length&&!worse.length)return `표준지는 사례 ${c?caseNo(+L.c)+")":""} 대비 개별요인 대등함.`;
   return `표준지는 사례 ${c?caseNo(+L.c)+")":""} 대비 `+[better.length?better.join(", ")+"에서 우세":"",worse.length?worse.join(", ")+"에서 열세":""].filter(Boolean).join("하고, ")+"함."}
-function caseTime(L,c){if(!L.timeAuto&&isFinite(num(L.time)))return {factor:num(L.time),text:L.timeText||""};
-  const d=dOf(c&&c.date),end=dOf(S.m.date);const R=S.rates[zoneShort(c&&c.zone)];if(!d||!end||!R)return {factor:isFinite(num(L.time))?num(L.time):NaN,text:""};
+function caseTime(L,c){const d=dOf(c&&c.date),end=dOf(S.m.date),sg=sggInfo();const per=d&&end?`${ymd(d)} ~ ${ymd(end)}, ${sg.sido} ${sg.sgg} ${zoneShort(c.zone)}지역`:"";
+  if(!L.timeAuto&&isFinite(num(L.time)))return {factor:num(L.time),text:L.timeText||per};const R=S.rates[zoneShort(c&&c.zone)];if(!d||!end||!R)return {factor:isFinite(num(L.time))?num(L.time):NaN,text:""};
   const rc=rateCalc(R.series,d,end,null);return rc?{factor:rc.factor,text:`${ymd(d)} ~ ${ymd(end)}, ${sggInfo().sido} ${sggInfo().sgg} ${zoneShort(c.zone)}지역`}:{factor:NaN,text:""}}
 function calcStd(i){const s=S.stds[i],L=link(i),c=S.cases[+L.c];const tA=stdTime(s);const price=num(s.price);
   const a=isFinite(price)&&isFinite(tA.factor)?Math.round(price*tA.factor):NaN;
