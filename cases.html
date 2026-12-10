@@ -19,6 +19,7 @@ input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-ra
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 button{font:inherit;font-size:13.5px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.tab{font-weight:600}
 button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
 button:disabled{opacity:.5}
 .chk{flex-direction:row;align-items:center;gap:5px;color:var(--ink)}
@@ -44,6 +45,11 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 <body>
 <div class="wrap">
 <h1>사례 찾기 <a href="./">검증지도 열기 →</a></h1>
+<div class="row" style="margin:-2px 0 10px">
+<button class="tab on" id="tabFind">사례 찾기</button>
+<button class="tab" id="tabPaste">사례 붙여넣기 (KAPA·KAIS)</button>
+</div>
+<div id="findArea">
 
 <section class="card">
 <div class="grid">
@@ -115,13 +121,14 @@ textarea{width:100%;min-height:140px;font:12.5px/1.5 ui-monospace,Consolas,monos
 <div class="tw"><table id="inTbl"><thead><tr><th class="l">출처</th><th class="l">시점</th><th class="l">소재지</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>단가(원/㎡)</th><th>공시 배율</th><th>내 가격 대비</th><th class="l">도로·형상</th></tr></thead><tbody></tbody></table></div>
 </section>
 
-<details class="card" id="pasteCard">
-<summary><b>사례 붙여넣기 (KAPA 평가선례 · KAIS 실거래)</b></summary>
+</div>
+<section class="card" id="pasteCard" style="display:none">
+<b>사례 붙여넣기 (KAPA 평가선례 · KAIS 실거래)</b>
 <div class="note" style="margin-top:6px">목록에서 행을 복사해 붙여 넣으세요. 여러 줄도 됩니다. KAIS는 제목 줄까지 같이 복사하면 더 정확합니다. 저장은 비공개 내부사례DB로만 가고, 의뢰인 칸은 저장하지 않습니다.</div>
 <textarea id="pSrc" placeholder="여기에 붙여넣기 (Ctrl+V)" style="margin-top:6px"></textarea>
 <div class="row"><button class="pri" id="pParse">정리해 보기</button><button id="pSave" disabled>내부사례DB에 저장</button><span class="msg" id="pMsg"></span></div>
 <div class="tw" style="margin-top:8px"><table id="pTbl"><thead><tr><th class="l">넣기</th><th class="l">원자료</th><th class="l">구분</th><th class="l">소재지</th><th class="l">시점</th><th class="l">지목·이용</th><th class="l">용도지역</th><th>면적㎡</th><th>총액(원)</th><th>단가(원/㎡)</th><th>공시 배율</th><th class="l">특이사항</th></tr></thead><tbody></tbody></table></div>
-</details>
+</section>
 
 <p class="note">자료: 사례통합DB(국토부 실거래, 공공데이터포털 API로 수집). 이 화면은 자료를 읽기만 하고, [이 지역 자료 받기]를 누를 때만 수집기가 시트에 새 거래를 추가합니다.</p>
 </div>
@@ -334,6 +341,9 @@ $("pSave").onclick=async()=>{const rows=pasted.filter(r=>!r.skip);if(!rows.lengt
     if(!res||res.ok===false)throw new Error(res&&res.error||"저장 실패");
     $("pMsg").textContent=`저장 ${res.added}건`+(res.skipped?` · 이미 있어 건너뜀 ${res.skipped}건`:"");if(last)loadInternal();
   }catch(e){$("pMsg").textContent="저장 실패: "+e.message}finally{$("pSave").disabled=false}};
+function showTab(t){const paste=t==="paste";$("findArea").style.display=paste?"none":"";$("pasteCard").style.display=paste?"":"none";$("tabFind").classList.toggle("on",!paste);$("tabPaste").classList.toggle("on",paste);try{history.replaceState(null,"",paste?"#paste":location.pathname+location.search)}catch(e){}}
+$("tabFind").onclick=()=>showTab("find");$("tabPaste").onclick=()=>{showTab("paste");$("pSrc").focus()};
+if(location.hash==="#paste")showTab("paste");
 $("go").onclick=()=>run();
 ["sgg","type","yrs"].forEach(k=>$(k).addEventListener("change",()=>{$("use").value="";$("zone").value="";saveForm()}));
 $("collect").onclick=async()=>{
